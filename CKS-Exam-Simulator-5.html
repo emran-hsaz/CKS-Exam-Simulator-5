@@ -1,206 +1,395 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CKS Exam Simulator 5 — Full Question Sheet with Answers</title>
+<meta name="color-scheme" content="light dark">
+<title>CKS Exam Simulator 5 — Questions &amp; Answers</title>
 <style>
-  :root {
-    --bg:#0D1117;--surface:#161B22;--surface2:#1C2430;--border:#30363D;
-    --blue:#388BFD;--blue-dim:#1A3A5C;
-    --green:#3FB950;--green-dim:#122D1A;
-    --yellow:#D29922;--yellow-dim:#2D2008;
-    --red:#F85149;--red-dim:#2D0B0B;
-    --purple:#BC8CFF;--purple-dim:#1E1040;
-    --cyan:#39C5CF;--cyan-dim:#0A2328;
-    --orange:#F0883E;--orange-dim:#2D1800;
-    --text:#E6EDF3;--text-dim:#8B949E;
-    --code-bg:#0D1117;--radius:8px;
-    --mono:'JetBrains Mono','Fira Code',monospace;
-    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-  }
-  *{box-sizing:border-box;margin:0;padding:0;}
-  body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.6;min-height:100vh;}
+/* ═══════════════ tokens ═══════════════ */
+:root{
+  --mono:ui-monospace,'JetBrains Mono','SF Mono',Menlo,Consolas,'Liberation Mono',monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
+  --r:10px; --r-sm:6px;
+  --measure:70ch;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.06);
+}
+/* dark: desaturated slate, never pure black — less halation on long sessions */
+html[data-theme="dark"]{
+  --bg:#141A21; --surface:#1A222B; --raise:#222C37; --sunken:#10161C;
+  --line:#2C3844; --line-soft:#232E39;
+  --ink:#D6DEE7; --ink-2:#93A1B1; --ink-3:#6B7A8C;
+  --accent:#3FB6AD; --accent-ink:#0C1A19; --accent-soft:#16302F;
+  --ok:#6FBF7E; --ok-soft:#16301D;
+  --warn:#DBA556; --warn-soft:#32270F;
+  --danger:#E07A70; --danger-soft:#341B18;
+  --d-cs:#7AA2E3; --d-ch:#4FB8AC; --d-sh:#DBA556; --d-mv:#A98BE0; --d-sc:#6FBF7E; --d-rs:#E08F7A;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.22);
+}
+/* light: warm paper, never pure white — cuts glare */
+html[data-theme="light"]{
+  --bg:#F4F2ED; --surface:#FBFAF7; --raise:#EEEBE4; --sunken:#F0EDE6;
+  --line:#DAD5CB; --line-soft:#E6E2D9;
+  --ink:#262B31; --ink-2:#58616B; --ink-3:#7C8590;
+  --accent:#0F7A72; --accent-ink:#FFFFFF; --accent-soft:#DCEFEC;
+  --ok:#2E7D46; --ok-soft:#DFEEE3;
+  --warn:#9A6A0F; --warn-soft:#F6EBD5;
+  --danger:#B03B31; --danger-soft:#F7E2DE;
+  --d-cs:#3A66B0; --d-ch:#0F7A72; --d-sh:#9A6A0F; --d-mv:#6B4CA8; --d-sc:#2E7D46; --d-rs:#B0553A;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:var(--sans);font-size:15px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  transition:background .25s ease,color .25s ease;
+}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+::selection{background:var(--accent);color:var(--accent-ink)}
 
-  /* ── Header ── */
-  header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;gap:12px;}
-  .hdr-left{display:flex;align-items:center;gap:10px;}
-  .hdr-logo{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--red);letter-spacing:.05em;}
-  .hdr-title{font-size:13px;color:var(--text-dim);}
-  .hdr-right{display:flex;align-items:center;gap:10px;flex-shrink:0;}
-  .total-badge{background:var(--orange-dim);color:var(--orange);border:1px solid var(--orange);border-radius:20px;padding:3px 12px;font-size:12px;font-weight:600;font-family:var(--mono);}
-  .prog-wrap{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-dim);}
-  .prog-outer{width:120px;height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
-  .prog-inner{height:100%;background:var(--green);border-radius:3px;width:0%;transition:width .4s;}
+/* ═══════════════ header ═══════════════ */
+header{
+  position:sticky;top:0;z-index:60;
+  background:color-mix(in srgb,var(--surface) 88%,transparent);
+  backdrop-filter:saturate(140%) blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.hbar{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-shrink:0}
+.brand b{font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:.06em;color:var(--accent)}
+.brand span{font-size:12.5px;color:var(--ink-3);letter-spacing:.01em}
+.spacer{flex:1}
+.hstat{font-family:var(--mono);font-size:12px;color:var(--ink-2);white-space:nowrap}
+.hstat b{color:var(--ink);font-weight:600}
 
-  /* ── Domain filter ── */
-  .container{max-width:980px;margin:0 auto;padding:24px 20px 80px;}
-  .domain-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;}
-  .dbtn{font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:4px;border:1px solid var(--border);background:var(--surface);color:var(--text-dim);cursor:pointer;transition:all .15s;user-select:none;}
-  .dbtn:hover{border-color:var(--blue);color:var(--text);}
-  .dbtn.active{border-color:var(--red);background:var(--red-dim);color:var(--red);}
-  .dbtn[data-d="all"].active{border-color:var(--blue);background:var(--blue-dim);color:var(--blue);}
+.search{position:relative;flex:1;max-width:320px;min-width:120px}
+.search input{
+  width:100%;padding:7px 30px 7px 32px;font-family:var(--sans);font-size:13.5px;
+  color:var(--ink);background:var(--sunken);border:1px solid var(--line);
+  border-radius:var(--r-sm);transition:border-color .15s,box-shadow .15s;
+}
+.search input::placeholder{color:var(--ink-3)}
+.search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.search .mag{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--ink-3);font-size:13px;pointer-events:none}
+.search kbd{
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  font-family:var(--mono);font-size:10.5px;color:var(--ink-3);
+  border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--surface);
+}
+.search input:focus + .mag + kbd,.search input:not(:placeholder-shown) ~ kbd{opacity:0}
 
-  /* ── Index grid ── */
-  .index-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px;margin-bottom:30px;}
-  .ix{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:9px 12px;cursor:pointer;text-decoration:none;display:block;transition:border-color .15s,background .15s;}
-  .ix:hover{border-color:var(--blue);background:var(--surface2);}
-  .ix.done{border-color:var(--green);}
-  .ix.hidden{display:none;}
-  .ix-num{font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-bottom:2px;}
-  .ix-name{font-size:11px;color:var(--text);line-height:1.3;}
-  .ix-pts{font-family:var(--mono);font-size:10px;color:var(--yellow);margin-top:3px;}
-  .ix-dom{font-size:10px;color:var(--text-dim);margin-top:2px;opacity:.7;}
+.iconbtn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:30px;padding:0 10px;font-family:var(--mono);font-size:12px;
+  color:var(--ink-2);background:var(--sunken);border:1px solid var(--line);
+  border-radius:var(--r-sm);cursor:pointer;transition:.15s;
+}
+.iconbtn:hover{color:var(--ink);border-color:var(--ink-3)}
 
-  /* ── Question card ── */
-  .qcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:14px;overflow:hidden;transition:border-color .2s;}
-  .qcard.done{border-color:var(--green);}
-  .qcard.hidden{display:none;}
-  .qhdr{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;cursor:pointer;user-select:none;gap:12px;border-bottom:1px solid transparent;transition:border-color .2s;}
-  .qcard.open>.qhdr{border-bottom-color:var(--border);background:var(--surface2);}
-  .qhdr-l{display:flex;align-items:center;gap:10px;min-width:0;}
-  .qnum{font-family:var(--mono);font-size:11px;font-weight:700;background:var(--red-dim);color:var(--red);border:1px solid var(--red);border-radius:4px;padding:2px 8px;white-space:nowrap;flex-shrink:0;}
-  .qtitle{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .qhdr-r{display:flex;align-items:center;gap:7px;flex-shrink:0;}
-  .pts-b{font-family:var(--mono);font-size:11px;color:var(--yellow);background:var(--yellow-dim);border:1px solid var(--yellow);border-radius:4px;padding:2px 7px;white-space:nowrap;}
-  .dom-b{font-family:var(--mono);font-size:10px;color:var(--purple);background:var(--purple-dim);border:1px solid var(--purple);border-radius:4px;padding:2px 7px;white-space:nowrap;}
-  .ns-b{font-family:var(--mono);font-size:10px;color:var(--cyan);background:var(--cyan-dim);border:1px solid var(--cyan);border-radius:4px;padding:2px 7px;white-space:nowrap;}
-  .dchk{color:var(--green);font-size:15px;display:none;}
-  .qcard.done .dchk{display:block;}
-  .chev{color:var(--text-dim);font-size:11px;transition:transform .2s;}
-  .qcard.open .chev{transform:rotate(180deg);}
+/* thin progress line pinned under the header */
+.pline{height:2px;background:var(--line-soft)}
+.pline i{display:block;height:100%;width:0;background:var(--accent);transition:width .45s cubic-bezier(.4,0,.2,1)}
 
-  /* ── Body ── */
-  .qbody{display:none;padding:20px 18px;}
-  .qcard.open .qbody{display:block;}
+/* ═══════════════ layout ═══════════════ */
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 80px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:24px}
 
-  /* ── Section label ── */
-  .sl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;margin-top:16px;padding-bottom:4px;border-bottom:1px solid var(--border);}
-  .sl:first-child{margin-top:0;}
+/* ── signature: the domain spine ── */
+.spine{position:sticky;top:96px;height:max-content;display:flex;flex-direction:column;gap:0;padding-top:4px}
+.spine-l{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--ink-3);writing-mode:vertical-rl;transform:rotate(180deg);margin:0 auto 10px;text-transform:uppercase}
+.tick{
+  position:relative;display:block;height:22px;width:100%;
+  border:0;background:none;cursor:pointer;padding:0;
+}
+.tick i{
+  position:absolute;left:50%;transform:translateX(-50%);top:5px;
+  width:14px;height:3px;border-radius:2px;background:var(--dc,var(--ink-3));
+  opacity:.34;transition:.2s;
+}
+.tick:hover i{opacity:1;width:26px}
+.tick.on i{opacity:1;width:26px;height:4px}
+.tick.cur i{opacity:1;width:30px}
+.tick span{
+  position:absolute;left:calc(100% + 6px);top:-2px;white-space:nowrap;
+  font-family:var(--mono);font-size:10.5px;color:var(--ink);
+  background:var(--raise);border:1px solid var(--line);border-radius:4px;
+  padding:2px 7px;opacity:0;pointer-events:none;transition:.15s;z-index:20;
+}
+.tick:hover span{opacity:1}
 
-  /* ── Badges ── */
-  .cb{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:12px;background:var(--code-bg);border:1px solid var(--border);border-radius:5px;padding:3px 9px 3px 7px;cursor:pointer;transition:border-color .15s,background .15s,color .15s;color:var(--cyan);margin:2px 2px 2px 0;vertical-align:middle;user-select:none;white-space:nowrap;}
-  .cb:hover{border-color:var(--cyan);background:var(--cyan-dim);color:var(--text);}
-  .cb.copied{border-color:var(--green);background:var(--green-dim);color:var(--green);}
-  .ci{font-size:10px;opacity:.7;}
+/* ── filter chips ── */
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+.chip{
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.02em;
+  padding:5px 11px;border-radius:999px;cursor:pointer;transition:.15s;
+  color:var(--ink-2);background:var(--surface);border:1px solid var(--line);
+}
+.chip:hover{color:var(--ink);border-color:var(--ink-3)}
+.chip.active{color:var(--accent-ink);background:var(--accent);border-color:var(--accent);font-weight:600}
+.chip b{font-weight:400;opacity:.65;margin-left:4px}
 
-  /* ── Tables ── */
-  .st{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px;}
-  .st td{padding:5px 9px;border-bottom:1px solid var(--border);vertical-align:top;}
-  .st tr:last-child td{border-bottom:none;}
-  .sk{color:var(--text-dim);width:38%;font-size:12px;white-space:nowrap;}
-  .sv{color:var(--text);font-family:var(--mono);}
+/* ── index ── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:9px;margin-bottom:26px}
+.ix{
+  display:block;text-decoration:none;padding:11px 13px;border-radius:var(--r);
+  background:var(--surface);border:1px solid var(--line);
+  border-left:3px solid var(--dc,var(--ink-3));
+  transition:.16s;position:relative;
+}
+.ix:hover{transform:translateY(-1px);box-shadow:var(--shadow);border-color:var(--ink-3);border-left-color:var(--dc)}
+.ix-num{font-family:var(--mono);font-size:10.5px;color:var(--dc,var(--ink-3));letter-spacing:.08em;font-weight:600}
+.ix-name{font-size:13px;color:var(--ink);margin:2px 0 5px;line-height:1.35}
+.ix-pts{font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+.ix-dom{display:none}
+.ix.done::after{content:"✓";position:absolute;right:11px;top:9px;color:var(--ok);font-size:12px;font-weight:700}
+.ix.done .ix-name{color:var(--ink-3)}
 
-  /* ── Text ── */
-  .qbody p{margin-bottom:9px;color:var(--text);font-size:13px;line-height:1.65;}
-  .qbody ul,.qbody ol{padding-left:20px;margin-bottom:9px;}
-  .qbody li{font-size:13px;color:var(--text);margin-bottom:4px;line-height:1.6;}
+/* ═══════════════ question card ═══════════════ */
+.qcard{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r);margin-bottom:11px;overflow:hidden;
+  transition:border-color .18s,box-shadow .18s;
+}
+.qcard:hover{border-color:var(--ink-3)}
+.qcard.open{border-color:var(--accent);box-shadow:var(--shadow)}
+.qcard.done{border-left:3px solid var(--ok)}
+.qcard.hidden{display:none}
 
-  /* ── Code blocks ── */
-  .cb-code{background:var(--code-bg);border:1px solid var(--border);border-left:3px solid var(--red);border-radius:4px;padding:11px 13px;font-family:var(--mono);font-size:12px;color:#79C0FF;overflow-x:auto;margin:7px 0;white-space:pre;line-height:1.6;}
-  .cb-yaml{background:var(--code-bg);border:1px solid var(--border);border-left:3px solid var(--purple);border-radius:4px;padding:11px 13px;font-family:var(--mono);font-size:12px;color:#A8DAFF;overflow-x:auto;margin:7px 0;white-space:pre;line-height:1.6;}
+.qhdr{display:flex;align-items:center;gap:14px;padding:14px 16px;cursor:pointer;user-select:none}
+.qhdr:hover{background:var(--raise)}
+.qhdr-l{display:flex;align-items:baseline;gap:12px;min-width:0;flex:1}
+.qhdr-r{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.qnum{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--dc,var(--accent));letter-spacing:.06em;flex-shrink:0}
+.qtitle{font-size:14.5px;font-weight:550;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis}
+.dom-b,.ns-b,.pts-b{font-family:var(--mono);font-size:10.5px;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.dom-b{color:var(--dc,var(--ink-2));background:var(--raise);border:1px solid var(--line)}
+.ns-b{color:var(--ink-3);background:var(--sunken);border:1px solid var(--line-soft)}
+.pts-b{color:var(--warn);background:var(--warn-soft);border:1px solid transparent;font-weight:600}
+.dchk{color:var(--ok);font-size:13px;opacity:0;transition:.2s;font-weight:700}
+.qcard.done .dchk{opacity:1}
+.chev{color:var(--ink-3);font-size:9px;transition:transform .22s}
+.qcard.open .chev{transform:rotate(180deg)}
 
-  /* ── Alert boxes ── */
-  .note{background:var(--yellow-dim);border:1px solid var(--yellow);border-radius:5px;padding:9px 13px;font-size:12px;color:#E3B341;margin:9px 0;line-height:1.5;}
-  .tip{background:var(--cyan-dim);border:1px solid var(--cyan);border-radius:5px;padding:9px 13px;font-size:12px;color:var(--cyan);margin:9px 0;line-height:1.5;}
-  .danger{background:var(--red-dim);border:1px solid var(--red);border-radius:5px;padding:9px 13px;font-size:12px;color:var(--red);margin:9px 0;line-height:1.5;}
+.qbody{display:none;padding:4px 20px 20px;border-top:1px solid var(--line-soft)}
+.qcard.open .qbody{display:block;animation:fade .22s ease}
+@keyframes fade{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 
-  /* ── Answer section ── */
-  .ans-btn{margin-top:14px;padding:7px 16px;background:transparent;border:1px solid var(--purple);border-radius:var(--radius);color:var(--purple);font-size:12px;font-family:var(--sans);cursor:pointer;transition:background .15s;display:flex;align-items:center;gap:6px;}
-  .ans-btn:hover{background:var(--purple-dim);}
-  .ans-sec{display:none;margin-top:14px;border:1px solid var(--purple);border-radius:var(--radius);overflow:hidden;}
-  .ans-sec.open{display:block;}
-  .ans-hdr{background:var(--purple-dim);border-bottom:1px solid var(--purple);padding:9px 16px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--purple);}
-  .ans-body{padding:16px 18px 8px;}
+/* section label */
+.sl{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3);margin:18px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--line-soft);
+}
+.qbody p{margin:9px 0;max-width:var(--measure);color:var(--ink-2)}
+.qbody p strong{color:var(--ink);font-weight:600}
+.qbody ol,.qbody ul{margin:9px 0 9px 20px;max-width:var(--measure);color:var(--ink-2)}
+.qbody li{margin:5px 0}
+.qbody code{
+  font-family:var(--mono);font-size:.88em;color:var(--accent);
+  background:var(--accent-soft);padding:1.5px 5px;border-radius:4px;
+}
 
-  .astep{margin-bottom:20px;}
-  .astep-n{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;background:var(--purple-dim);border:1px solid var(--purple);border-radius:50%;font-family:var(--mono);font-size:10px;font-weight:700;color:var(--purple);margin-right:7px;flex-shrink:0;vertical-align:middle;}
-  .astep-t{font-size:13px;font-weight:700;color:var(--text);vertical-align:middle;}
-  .astep-b{margin-top:7px;padding-left:28px;}
-  .astep-b p{font-size:13px;color:var(--text-dim);line-height:1.7;margin-bottom:7px;}
-  .astep-b ul,.astep-b ol{padding-left:18px;margin-bottom:7px;}
-  .astep-b li{font-size:13px;color:var(--text-dim);margin-bottom:4px;line-height:1.65;}
+/* inline copy pill */
+.cb{
+  display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:12.5px;
+  color:var(--ink);background:var(--raise);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:1px 7px;cursor:pointer;transition:.14s;
+}
+.cb:hover{border-color:var(--accent);color:var(--accent)}
+.cb.copied{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.ci{font-size:10px;opacity:.5}
+.cb:hover .ci{opacity:1}
 
-  .why{background:#0F1F10;border:1px solid #2E5733;border-left:3px solid var(--green);border-radius:4px;padding:9px 13px;margin:7px 0;font-size:12px;color:#8DBC8F;line-height:1.6;}
-  .why strong{color:var(--green);}
+/* docs links */
+.res{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.rl{
+  font-size:12.5px;color:var(--ink-2);text-decoration:none;
+  background:var(--sunken);border:1px solid var(--line);border-radius:999px;padding:4px 11px;transition:.14s;
+}
+.rl::before{content:"↗ ";opacity:.5;font-size:10px}
+.rl:hover{color:var(--accent);border-color:var(--accent)}
 
-  .chk-row{display:flex;align-items:flex-start;gap:7px;padding:4px 0;border-bottom:1px solid var(--border);font-size:12px;font-family:var(--mono);}
-  .chk-row:last-child{border-bottom:none;}
-  .chk-ic{color:var(--green);flex-shrink:0;margin-top:1px;}
-  .chk-tx{color:var(--text-dim);}
+/* answer disclosure */
+.ans-btn{
+  display:inline-flex;align-items:center;gap:7px;margin:18px 0 0;
+  font-family:var(--mono);font-size:12.5px;font-weight:600;
+  color:var(--accent);background:var(--accent-soft);
+  border:1px solid transparent;border-radius:var(--r-sm);
+  padding:8px 14px;cursor:pointer;transition:.15s;
+}
+.ans-btn:hover{border-color:var(--accent)}
+.ans-sec{display:none;margin-top:12px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ans-sec.open{display:block;animation:fade .22s ease}
+.ans-hdr{
+  font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--accent);background:var(--accent-soft);padding:9px 14px;border-bottom:1px solid var(--line);
+}
+.ans-body{padding:6px 14px 14px;background:var(--sunken)}
 
-  .dlink{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:11px;color:var(--blue);text-decoration:none;background:var(--blue-dim);border:1px solid var(--blue);border-radius:4px;padding:2px 7px;margin:2px 2px 2px 0;transition:background .15s;}
-  .dlink:hover{background:#1F4E8C;color:var(--text);}
+/* answer steps */
+.astep{padding:14px 0;border-bottom:1px dashed var(--line-soft)}
+.astep:last-child{border-bottom:0}
+.astep-n{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:20px;height:20px;border-radius:50%;margin-right:9px;
+  font-family:var(--mono);font-size:11px;font-weight:700;
+  color:var(--accent-ink);background:var(--accent);
+}
+.astep-t{font-size:13.5px;font-weight:600;color:var(--ink)}
+.astep-b{margin:10px 0 0 29px}
+@media(max-width:640px){.astep-b{margin-left:0}}
 
-  /* ── Done btn ── */
-  .done-btn{margin-top:16px;padding:7px 16px;background:transparent;border:1px solid var(--green);border-radius:var(--radius);color:var(--green);font-size:13px;font-family:var(--sans);cursor:pointer;transition:background .15s;display:flex;align-items:center;gap:6px;}
-  .done-btn:hover{background:var(--green-dim);}
-  .qcard.done .done-btn{background:var(--green-dim);opacity:.7;}
+/* code blocks */
+.cb-code,.cb-yaml{
+  position:relative;font-family:var(--mono);font-size:12.5px;line-height:1.65;
+  white-space:pre;overflow-x:auto;margin:9px 0;padding:12px 14px;
+  border-radius:var(--r-sm);border:1px solid var(--line);
+  background:var(--bg);color:var(--ink);
+}
+.cb-yaml{border-left:3px solid var(--d-mv)}
+.cb-code{border-left:3px solid var(--accent)}
+.copybtn{
+  position:absolute;top:6px;right:6px;font-family:var(--mono);font-size:10.5px;
+  color:var(--ink-3);background:var(--surface);border:1px solid var(--line);
+  border-radius:4px;padding:3px 8px;cursor:pointer;opacity:0;transition:.15s;
+}
+.cb-code:hover .copybtn,.cb-yaml:hover .copybtn,.copybtn:focus{opacity:1}
+.copybtn:hover{color:var(--accent);border-color:var(--accent)}
+.copybtn.copied{color:var(--ok);border-color:var(--ok);opacity:1}
 
-  .res{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;}
-  .rl{font-family:var(--mono);font-size:11px;color:var(--blue);text-decoration:none;background:var(--blue-dim);border:1px solid var(--blue);border-radius:4px;padding:2px 7px;transition:background .15s;}
-  .rl:hover{background:#1F4E8C;color:var(--text);}
+/* explanation callout */
+.why{
+  font-size:13px;color:var(--ink-2);margin:9px 0;padding:10px 13px;
+  background:var(--raise);border-left:3px solid var(--ink-3);border-radius:0 var(--r-sm) var(--r-sm) 0;
+  max-width:var(--measure);
+}
+.why strong{color:var(--ink)}
 
-  ::-webkit-scrollbar{width:6px;height:6px;}
-  ::-webkit-scrollbar-track{background:var(--bg);}
-  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+/* verification rows */
+.chk-row{display:flex;gap:9px;align-items:flex-start;margin:6px 0;font-size:13px}
+.chk-ic{color:var(--ok);flex-shrink:0;font-weight:700}
+.chk-tx{color:var(--ink-2)}
 
-  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--green-dim);border:1px solid var(--green);color:var(--green);font-family:var(--mono);font-size:12px;padding:8px 18px;border-radius:20px;z-index:999;transition:transform .25s ease;pointer-events:none;}
-  .toast.show{transform:translateX(-50%) translateY(0);}
+/* callouts */
+.note,.danger{
+  font-size:13px;margin:11px 0;padding:11px 14px;border-radius:var(--r-sm);
+  max-width:var(--measure);border:1px solid transparent;
+}
+.note{color:var(--ink-2);background:var(--warn-soft);border-color:var(--warn)}
+.note strong{color:var(--warn)}
+.danger{color:var(--ink-2);background:var(--danger-soft);border-color:var(--danger)}
+.danger strong{color:var(--danger)}
 
-  @media(max-width:640px){
-    .hdr-title,.dom-b,.ns-b{display:none;}
-    .qtitle{font-size:13px;}
-    .index-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));}
-  }
+.done-btn{
+  display:block;margin:20px 0 0;font-family:var(--mono);font-size:12.5px;
+  color:var(--ink-2);background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:8px 16px;cursor:pointer;transition:.15s;
+}
+.done-btn:hover{color:var(--ok);border-color:var(--ok)}
+.qcard.done .done-btn{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);
+  font-family:var(--mono);font-size:12px;max-width:82vw;
+  color:var(--ink);background:var(--raise);border:1px solid var(--line);
+  border-radius:999px;padding:9px 18px;box-shadow:var(--shadow);
+  opacity:0;pointer-events:none;transition:.2s;z-index:200;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.empty{text-align:center;padding:48px 20px;color:var(--ink-3);font-size:14px;display:none}
+.empty.show{display:block}
+.empty code{font-family:var(--mono);color:var(--accent)}
+
+footer{max-width:1180px;margin:0 auto;padding:0 20px 60px;color:var(--ink-3);font-size:12.5px}
+footer a{color:var(--ink-2)}
+
+/* ═══════════════ responsive ═══════════════ */
+@media(max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:0;padding-top:16px}
+  .spine{position:static;flex-direction:row;gap:3px;margin-bottom:18px;padding:0}
+  .spine-l{display:none}
+  .tick{height:auto;width:100%;padding:6px 0}
+  .tick i{position:static;transform:none;width:100%;height:4px;display:block}
+  .tick:hover i,.tick.on i,.tick.cur i{width:100%}
+  .tick span{display:none}
+  .qhdr{flex-wrap:wrap;gap:8px}
+  .ns-b{display:none}
+}
+@media(max-width:560px){
+  body{font-size:14.5px}
+  .hbar{flex-wrap:wrap;gap:10px;padding:10px 14px}
+  .search{max-width:none;order:3;flex-basis:100%}
+  .hstat{font-size:11px}
+  .wrap{padding-left:14px;padding-right:14px}
+  .grid{grid-template-columns:1fr}
+  .dom-b{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  html{scroll-behavior:auto}
+}
+@media print{
+  header,.spine,.chips,.grid,.toast,.ans-btn,.done-btn,.copybtn{display:none!important}
+  .qbody{display:block!important}
+  .ans-sec{display:block!important}
+  .qcard{break-inside:avoid;border:1px solid #ccc;box-shadow:none}
+  body{background:#fff;color:#000}
+}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="hdr-left">
-    <div class="hdr-logo">🔒 CKS</div>
-    <div class="hdr-title">Exam Simulator 5 — Questions &amp; Detailed Answers</div>
-  </div>
-  <div class="hdr-right">
-    <div class="prog-wrap">
-      <span id="prog-txt">0 / 16</span>
-      <div class="prog-outer"><div class="prog-inner" id="prog-bar"></div></div>
+  <div class="hbar">
+    <div class="brand"><b>CKS·5</b><span>Questions &amp; Answers</span></div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Search questions, resources, commands…" autocomplete="off" aria-label="Search questions">
+      <span class="mag">⌕</span><kbd>/</kbd>
     </div>
-    <div class="total-badge">109 pts</div>
+    <div class="spacer"></div>
+    <div class="hstat"><b id="prog-txt">0/16</b> done · <b>109</b> pts</div>
+    <button class="iconbtn" id="expand" title="Expand or collapse every question">⇅ All</button>
+    <button class="iconbtn" id="theme" title="Switch theme (t)">◐</button>
   </div>
+  <div class="pline"><i id="prog-bar"></i></div>
 </header>
 
-<div class="container">
+<div class="wrap">
+  <nav class="spine" id="spine" aria-label="Question progress"><div class="spine-l">Progress</div></nav>
 
-<div class="domain-bar">
-  <button class="dbtn active" data-d="all" onclick="fd('all')">All (16)</button>
-  <button class="dbtn" data-d="cs" onclick="fd('cs')">Cluster Setup</button>
-  <button class="dbtn" data-d="ch" onclick="fd('ch')">Cluster Hardening</button>
-  <button class="dbtn" data-d="sh" onclick="fd('sh')">System Hardening</button>
-  <button class="dbtn" data-d="mv" onclick="fd('mv')">Microservice Vulns</button>
-  <button class="dbtn" data-d="sc" onclick="fd('sc')">Supply Chain</button>
-  <button class="dbtn" data-d="rs" onclick="fd('rs')">Runtime Security</button>
-</div>
+  <main>
+    <div class="chips" id="chips">
+      <button class="chip active" data-d="all">All<b>16</b></button>
+      <button class="chip" data-d="cs">Cluster Setup<b>3</b></button>
+      <button class="chip" data-d="ch">Cluster Hardening<b>4</b></button>
+      <button class="chip" data-d="sh">System Hardening<b>1</b></button>
+      <button class="chip" data-d="mv">Microservice Vulns<b>3</b></button>
+      <button class="chip" data-d="sc">Supply Chain<b>3</b></button>
+      <button class="chip" data-d="rs">Runtime Security<b>2</b></button>
+    </div>
 
-<div class="index-grid" id="ig">
-  <a class="ix" href="#q1" data-d="cs" onclick="oq(1)"><div class="ix-num">Q01</div><div class="ix-name">Harden Kubelet &amp; etcd (CIS)</div><div class="ix-pts">6 pts</div><div class="ix-dom">Cluster Setup</div></a>
-  <a class="ix" href="#q2" data-d="ch" onclick="oq(2)"><div class="ix-num">Q02</div><div class="ix-name">TLS Secret clever-cactus</div><div class="ix-pts">7 pts</div><div class="ix-dom">Cluster Hardening</div></a>
-  <a class="ix" href="#q3" data-d="sc" onclick="oq(3)"><div class="ix-num">Q03</div><div class="ix-name">Fix Dockerfile &amp; Manifest</div><div class="ix-pts">7 pts</div><div class="ix-dom">Supply Chain</div></a>
-  <a class="ix" href="#q4" data-d="rs" onclick="oq(4)"><div class="ix-num">Q04</div><div class="ix-name">ollama Pod Reading /dev/mem</div><div class="ix-pts">7 pts</div><div class="ix-dom">Runtime Security</div></a>
-  <a class="ix" href="#q5" data-d="mv" onclick="oq(5)"><div class="ix-num">Q05</div><div class="ix-name">Immutability — lamp-deployment</div><div class="ix-pts">7 pts</div><div class="ix-dom">Microservice Vulns</div></a>
-  <a class="ix" href="#q6" data-d="rs" onclick="oq(6)"><div class="ix-num">Q06</div><div class="ix-name">Implement &amp; Extend Audit Policy</div><div class="ix-pts">7 pts</div><div class="ix-dom">Runtime Security</div></a>
-  <a class="ix" href="#q7" data-d="ch" onclick="oq(7)"><div class="ix-num">Q07</div><div class="ix-name">NetworkPolicies prod / data</div><div class="ix-pts">7 pts</div><div class="ix-dom">Cluster Hardening</div></a>
-  <a class="ix" href="#q8" data-d="ch" onclick="oq(8)"><div class="ix-num">Q08</div><div class="ix-name">Cilium Ingress TLS + Redirect</div><div class="ix-pts">7 pts</div><div class="ix-dom">Cluster Hardening</div></a>
-  <a class="ix" href="#q9" data-d="mv" onclick="oq(9)"><div class="ix-num">Q09</div><div class="ix-name">SA Token Automount — stats-monitor</div><div class="ix-pts">7 pts</div><div class="ix-dom">Microservice Vulns</div></a>
-  <a class="ix" href="#q10" data-d="cs" onclick="oq(10)"><div class="ix-num">Q10</div><div class="ix-name">Worker Upgrade (apt + kubeadm)</div><div class="ix-pts">6 pts</div><div class="ix-dom">Cluster Setup</div></a>
-  <a class="ix" href="#q11" data-d="sc" onclick="oq(11)"><div class="ix-num">Q11</div><div class="ix-name">libcrypto3 + SPDX SBOM</div><div class="ix-pts">7 pts</div><div class="ix-dom">Supply Chain</div></a>
-  <a class="ix" href="#q12" data-d="mv" onclick="oq(12)"><div class="ix-num">Q12</div><div class="ix-name">Fix Restricted PSS Deployment</div><div class="ix-pts">7 pts</div><div class="ix-dom">Microservice Vulns</div></a>
-  <a class="ix" href="#q13" data-d="sh" onclick="oq(13)"><div class="ix-num">Q13</div><div class="ix-name">Harden the Docker Daemon</div><div class="ix-pts">7 pts</div><div class="ix-dom">System Hardening</div></a>
-  <a class="ix" href="#q14" data-d="ch" onclick="oq(14)"><div class="ix-num">Q14</div><div class="ix-name">Istio mTLS Authentication</div><div class="ix-pts">7 pts</div><div class="ix-dom">Cluster Hardening</div></a>
-  <a class="ix" href="#q15" data-d="sc" onclick="oq(15)"><div class="ix-num">Q15</div><div class="ix-name">ImagePolicyWebhook (bouncer)</div><div class="ix-pts">7 pts</div><div class="ix-dom">Supply Chain</div></a>
-  <a class="ix" href="#q16" data-d="cs" onclick="oq(16)"><div class="ix-num">Q16</div><div class="ix-name">Secure API Server + anonymous CRB</div><div class="ix-pts">6 pts</div><div class="ix-dom">Cluster Setup</div></a>
-</div>
+    <div class="grid" id="ig">
+      <a class="ix" href="#q1" data-d="cs" data-q="1"><div class="ix-num">Q01</div><div class="ix-name">Harden Kubelet &amp; etcd (CIS)</div><div class="ix-pts">6 pts</div></a>
+      <a class="ix" href="#q2" data-d="ch" data-q="2"><div class="ix-num">Q02</div><div class="ix-name">TLS Secret clever-cactus</div><div class="ix-pts">7 pts</div></a>
+      <a class="ix" href="#q3" data-d="sc" data-q="3"><div class="ix-num">Q03</div><div class="ix-name">Fix Dockerfile &amp; Manifest</div><div class="ix-pts">7 pts</div></a>
+      <a class="ix" href="#q4" data-d="rs" data-q="4"><div class="ix-num">Q04</div><div class="ix-name">ollama Pod Reading /dev/mem</div><div class="ix-pts">7 pts</div></a>
+      <a class="ix" href="#q5" data-d="mv" data-q="5"><div class="ix-num">Q05</div><div class="ix-name">Immutability — lamp-deployment</div><div class="ix-pts">7 pts</div></a>
+      <a class="ix" href="#q6" data-d="rs" data-q="6"><div class="ix-num">Q06</div><div class="ix-name">Implement &amp; Extend Audit Policy</div><div class="ix-pts">7 pts</div></a>
+      <a class="ix" href="#q7" data-d="ch" data-q="7"><div class="ix-num">Q07</div><div class="ix-name">NetworkPolicies prod / data</div><div class="ix-pts">7 pts</div></a>
+      <a class="ix" href="#q8" data-d="ch" data-q="8"><div class="ix-num">Q08</div><div class="ix-name">Cilium Ingress TLS + Redirect</div><div class="ix-pts">7 pts</div></a>
+      <a class="ix" href="#q9" data-d="mv" data-q="9"><div class="ix-num">Q09</div><div class="ix-name">SA Token Automount — stats-monitor</div><div class="ix-pts">7 pts</div></a>
+      <a class="ix" href="#q10" data-d="cs" data-q="10"><div class="ix-num">Q10</div><div class="ix-name">Worker Upgrade (apt + kubeadm)</div><div class="ix-pts">6 pts</div></a>
+      <a class="ix" href="#q11" data-d="sc" data-q="11"><div class="ix-num">Q11</div><div class="ix-name">libcrypto3 + SPDX SBOM</div><div class="ix-pts">7 pts</div></a>
+      <a class="ix" href="#q12" data-d="mv" data-q="12"><div class="ix-num">Q12</div><div class="ix-name">Fix Restricted PSS Deployment</div><div class="ix-pts">7 pts</div></a>
+      <a class="ix" href="#q13" data-d="sh" data-q="13"><div class="ix-num">Q13</div><div class="ix-name">Harden the Docker Daemon</div><div class="ix-pts">7 pts</div></a>
+      <a class="ix" href="#q14" data-d="ch" data-q="14"><div class="ix-num">Q14</div><div class="ix-name">Istio Sidecar Injection + mTLS</div><div class="ix-pts">7 pts</div></a>
+      <a class="ix" href="#q15" data-d="sc" data-q="15"><div class="ix-num">Q15</div><div class="ix-name">ImagePolicyWebhook (bouncer)</div><div class="ix-pts">7 pts</div></a>
+      <a class="ix" href="#q16" data-d="cs" data-q="16"><div class="ix-num">Q16</div><div class="ix-name">Secure API Server + anonymous CRB</div><div class="ix-pts">6 pts</div></a>
+    </div>
+
+    <div class="empty" id="empty">No questions match that search. Press <code>Esc</code> to clear.</div>
 
 <!-- ═══════════════ Q01 ═══════════════ -->
 <div class="qcard" id="q1" data-d="cs">
@@ -210,14 +399,27 @@
   </div>
   <div class="qbody">
     <div class="sl">Context</div>
-    <p>You must resolve issues that a CIS Benchmark tool found for the kubeadm provisioned cluster. Fix all issues via configuration and restart the affected components.</p>
-    <div class="sl">Requirements</div>
-    <ol>
-      <li>Kubelet: ensure <span class="cb" onclick="cp(this,'anonymous-auth=false')"><span class="ci">⎘</span>anonymous-auth=false</span> — <strong style="color:var(--red)">FAIL</strong></li>
-      <li>Kubelet: ensure <span class="cb" onclick="cp(this,'authorization-mode')"><span class="ci">⎘</span>--authorization-mode</span> is not set to <code>AlwaysAllow</code> — <strong style="color:var(--red)">FAIL</strong>. Use Webhook authentication/authorization where possible.</li>
-      <li>etcd: ensure <span class="cb" onclick="cp(this,'--client-cert-auth=true')"><span class="ci">⎘</span>--client-cert-auth=true</span> — <strong style="color:var(--red)">FAIL</strong></li>
-    </ol>
-    <div class="note">⏱️ After restarting the kubelet the node may take up to 60 seconds to return to Ready. This node runs containerd — use crictl where the exam says docker.</div>
+    <p>You must resolve issues that a CIS Benchmark tool found for the kubeadm provisioned cluster.</p>
+    <div class="sl">Task</div>
+    <p>Fix all issues via configuration and restart the affected components to ensure the new settings take effect.</p>
+    <p>Fix all of the following violations that were found against the kubelet:</p>
+    <p>The cluster uses the Docker Engine as its container runtime. If needed, use the <code>docker</code> command to troubleshoot running containers.</p>
+    <ul>
+      <li>Ensure that the <span class="cb" onclick="cp(this,'anonymous-auth')"><span class="ci">⎘</span>anonymous-auth</span> argument is set to <code>false</code> - <strong style="color:var(--red)">FAIL</strong></li>
+      <li>Ensure that the <span class="cb" onclick="cp(this,'--authorization-mode')"><span class="ci">⎘</span>--authorization-mode</span> argument is not set to <code>AlwaysAllow</code> - <strong style="color:var(--red)">FAIL</strong></li>
+    </ul>
+    <div class="note">Use Webhook authentication/authorization where possible.</div>
+    <p>Fix all of the following violations that were found against etcd:</p>
+    <ul>
+      <li>Ensure that the <span class="cb" onclick="cp(this,'--client-cert-auth')"><span class="ci">⎘</span>--client-cert-auth</span> argument is set to <code>true</code> - <strong style="color:var(--red)">FAIL</strong></li>
+    </ul>
+    <div class="note">Lab note: this practice node runs containerd rather than the Docker Engine, so use <code>crictl</code> (or <code>kubectl</code>) where you would use <code>docker</code>.<br>Lab note: after restarting the kubelet the node may take up to 60 seconds to return to <code>Ready</code>.</div>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/" target="_blank" rel="noopener">Kubelet authn/authz</a>
+      <a class="rl" href="https://kubernetes.io/docs/tasks/administer-cluster/kubelet-config-file/" target="_blank" rel="noopener">Kubelet config file</a>
+      <a class="rl" href="https://etcd.io/docs/" target="_blank" rel="noopener">etcd docs</a>
+    </div>
     <button class="ans-btn" onclick="ta('a1')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a1">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -264,13 +466,20 @@ authorization:
     <div class="qhdr-r"><span class="dom-b">Cluster Hardening</span><span class="ns-b">clever-cactus</span><span class="pts-b">7 pts</span><span class="dchk">✓</span><span class="chev">▼</span></div>
   </div>
   <div class="qbody">
+    <div class="sl">Context</div>
+    <p>You must complete securing access to a web server using SSL files stored in a TLS Secret.</p>
     <div class="sl">Task</div>
-    <p>Create a TLS Secret named <span class="cb" onclick="cp(this,'clever-cactus')"><span class="ci">⎘</span>clever-cactus</span> in the <code>clever-cactus</code> namespace for an existing Deployment named <code>clever-cactus</code>. The Deployment is already configured to use the Secret as a volume.</p>
-    <div class="sl">SSL files</div>
+    <p>Create a TLS Secret named <span class="cb" onclick="cp(this,'clever-cactus')"><span class="ci">⎘</span>clever-cactus</span> in the <code>clever-cactus</code> namespace for an existing Deployment named <code>clever-cactus</code>.</p>
+    <p>Use the following SSL files:</p>
     <ol>
       <li>Certificate: <span class="cb" onclick="cp(this,'/home/candidate/clever-cactus/web.k8s.local.crt')"><span class="ci">⎘</span>/home/candidate/clever-cactus/web.k8s.local.crt</span></li>
       <li>Key: <span class="cb" onclick="cp(this,'/home/candidate/clever-cactus/web.k8s.local.key')"><span class="ci">⎘</span>/home/candidate/clever-cactus/web.k8s.local.key</span></li>
     </ol>
+    <p>The Deployment is already configured to use the Secret as a volume.</p>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://kubernetes.io/docs/concepts/configuration/secret/#tls-secrets" target="_blank" rel="noopener">TLS Secrets</a>
+    </div>
     <button class="ans-btn" onclick="ta('a2')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a2">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -305,11 +514,14 @@ kubectl -n clever-cactus get pods   # Pods leave Pending/CreateContainerConfigEr
   </div>
   <div class="qbody">
     <div class="sl">Task</div>
-    <ol>
-      <li>Edit <span class="cb" onclick="cp(this,'/home/candidate/subtle-bee/build/Dockerfile')"><span class="ci">⎘</span>/home/candidate/subtle-bee/build/Dockerfile</span> — fix <strong>one instruction</strong> with a prominent security issue. Do not add/remove instructions. <strong style="color:var(--red)">Do not build the Dockerfile</strong> (risk of zero score).</li>
-      <li>Edit <span class="cb" onclick="cp(this,'/home/candidate/subtle-bee/deployment.yaml')"><span class="ci">⎘</span>/home/candidate/subtle-bee/deployment.yaml</span> — fix <strong>one field</strong> with a prominent security issue. Do not add/remove fields.</li>
-    </ol>
-    <div class="note">If you need an unprivileged user, use <code>nobody</code> with user ID <code>65535</code>.</div>
+    <p>Analyze and edit the Dockerfile located at <span class="cb" onclick="cp(this,'/home/candidate/subtle-bee/build/Dockerfile')"><span class="ci">⎘</span>/home/candidate/subtle-bee/build/Dockerfile</span>, fixing one instruction present in the file that is a prominent security/best-practice issue.</p>
+    <div class="note">Do not add or remove instructions; only modify the one existing instruction with a security/best-practice concern.<br>Do not build the Dockerfile. Failure to do so may result in running out of storage and a zero score.</div>
+    <p>Analyze and edit the given manifest file <span class="cb" onclick="cp(this,'/home/candidate/subtle-bee/deployment.yaml')"><span class="ci">⎘</span>/home/candidate/subtle-bee/deployment.yaml</span>, fixing one field present in the file that is a prominent security/best-practice issue.</p>
+    <div class="note">Do not add or remove fields; only modify the one existing field with a security/best-practice concern.<br>Should you need an unprivileged user for any of the tasks, use user <code>nobody</code> with user ID <code>65535</code>.</div>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://kubernetes.io/docs/tasks/configure-pod-container/security-context/" target="_blank" rel="noopener">Security Context</a>
+    </div>
     <button class="ans-btn" onclick="ta('a3')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a3">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -351,12 +563,20 @@ USER nobody</div>
     <div class="qhdr-r"><span class="dom-b">Runtime Security</span><span class="ns-b">ollama</span><span class="pts-b">7 pts</span><span class="dchk">✓</span><span class="chev">▼</span></div>
   </div>
   <div class="qbody">
+    <div class="sl">Context</div>
+    <p>A Pod is misbehaving and poses a security threat to the system.</p>
     <div class="sl">Task</div>
-    <ol>
-      <li>One Pod of the application <code>ollama</code> is reading the sensitive file <span class="cb" onclick="cp(this,'/dev/mem')"><span class="ci">⎘</span>/dev/mem</span> — identify it (Falco DaemonSet runs in ns <code>falco</code>, rules load from <code>/etc/falco/rules.d/</code>).</li>
-      <li>Identify the Deployment managing that Pod and <strong>scale it to zero replicas</strong>.</li>
-    </ol>
-    <div class="danger">⚠️ Do not modify the Deployment except scaling. Do not modify or delete any other Deployments. Only the containment is graded.</div>
+    <p>One of the Pods belonging to the application <code>ollama</code> is misbehaving. It is directly accessing the system's memory reading from the sensitive file <span class="cb" onclick="cp(this,'/dev/mem')"><span class="ci">⎘</span>/dev/mem</span>.</p>
+    <p>First, identify the misbehaving Pod accessing <code>/dev/mem</code>. The cluster uses the Docker Engine as its container runtime. If needed, use the <code>docker</code> command to troubleshoot running containers.</p>
+    <p>Next, identify the Deployment managing the misbehaving Pod and scale it to zero replicas.</p>
+    <div class="danger">⚠️ Do not modify the Deployment except for scaling it down. Do not modify any other Deployments. Do not delete any Deployments.</div>
+    <div class="note">Lab note: this practice node runs containerd rather than the Docker Engine, so the <code>docker</code> CLI is not available here. Falco is preinstalled on this node as a DaemonSet (namespace <code>falco</code>) and loads rules from <code>/etc/falco/rules.d/</code>; writing a small detection rule is the fastest way to catch the offender (<code>crictl</code> works too). Only the containment is graded: the offending Deployment at <code>0</code> replicas with the other Deployments untouched.</div>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://falco.org/docs/" target="_blank" rel="noopener">Falco docs</a>
+      <a class="rl" href="https://falco.org/docs/rules/" target="_blank" rel="noopener">Falco rules</a>
+      <a class="rl" href="https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/" target="_blank" rel="noopener">kubectl scale</a>
+    </div>
     <button class="ans-btn" onclick="ta('a4')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a4">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -402,14 +622,20 @@ kubectl -n ollama scale deployment ollama-batch --replicas=0</div>
     <div class="qhdr-r"><span class="dom-b">Microservice Vulns</span><span class="ns-b">lamp</span><span class="pts-b">7 pts</span><span class="dchk">✓</span><span class="chev">▼</span></div>
   </div>
   <div class="qbody">
+    <div class="sl">Context</div>
+    <p>You must update an existing Pod to ensure the immutability of its containers.</p>
     <div class="sl">Task</div>
-    <p>Modify the existing Deployment <span class="cb" onclick="cp(this,'lamp-deployment')"><span class="ci">⎘</span>lamp-deployment</span> in namespace <code>lamp</code> so that its containers:</p>
+    <p>Modify the existing Deployment named <span class="cb" onclick="cp(this,'lamp-deployment')"><span class="ci">⎘</span>lamp-deployment</span>, running in namespace <code>lamp</code>, so that its containers:</p>
     <ol>
       <li>run with user ID <span class="cb" onclick="cp(this,'20000')"><span class="ci">⎘</span>20000</span></li>
       <li>use a read-only root filesystem</li>
       <li>forbid privilege escalation</li>
     </ol>
-    <div class="note">The manifest file is at <code>/home/candidate/finer-sunbeam/lamp-deployment.yaml</code>.</div>
+    <p>The Deployment's manifest file can be found at <code>/home/candidate/finer-sunbeam/lamp-deployment.yaml</code>.</p>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://kubernetes.io/docs/tasks/configure-pod-container/security-context/" target="_blank" rel="noopener">Security Context</a>
+    </div>
     <button class="ans-btn" onclick="ta('a5')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a5">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -452,19 +678,31 @@ kubectl -n lamp get pods</div>
     <div class="qhdr-r"><span class="dom-b">Runtime Security</span><span class="pts-b">7 pts</span><span class="dchk">✓</span><span class="chev">▼</span></div>
   </div>
   <div class="qbody">
-    <div class="sl">Task — part 1: enable auditing</div>
+    <div class="sl">Context</div>
+    <p>You must implement auditing for the kubeadm provisioned cluster.</p>
+    <div class="sl">Task</div>
+    <p>First, reconfigure the cluster's API server, so that:</p>
     <ol>
-      <li>Use the basic policy at <span class="cb" onclick="cp(this,'/etc/kubernetes/logpolicy/audit-policy.yaml')"><span class="ci">⎘</span>/etc/kubernetes/logpolicy/audit-policy.yaml</span></li>
-      <li>Store logs at <span class="cb" onclick="cp(this,'/var/log/kubernetes/audit-logs.txt')"><span class="ci">⎘</span>/var/log/kubernetes/audit-logs.txt</span></li>
-      <li>Retain a maximum of <strong>2</strong> logs for <strong>10</strong> days</li>
+      <li>the basic audit policy located at <span class="cb" onclick="cp(this,'/etc/kubernetes/logpolicy/audit-policy.yaml')"><span class="ci">⎘</span>/etc/kubernetes/logpolicy/audit-policy.yaml</span> is used,</li>
+      <li>logs are stored at <span class="cb" onclick="cp(this,'/var/log/kubernetes/audit-logs.txt')"><span class="ci">⎘</span>/var/log/kubernetes/audit-logs.txt</span>,</li>
+      <li>and a maximum of <code>2</code> logs are retained for <code>10</code> days.</li>
     </ol>
-    <div class="sl">Task — part 2: extend the policy to log</div>
+    <p>The cluster uses the Docker Engine as its container runtime. If needed, use the <code>docker</code> command to troubleshoot running containers.</p>
+    <div class="note">The basic policy only specifies what not to log.</div>
+    <p>Next, edit and extend the basic policy to log:</p>
     <ol>
-      <li><code>namespaces</code> interactions at <code>RequestResponse</code> level</li>
-      <li>the request body of <code>deployments</code> interactions in namespace <code>webapps</code></li>
-      <li>ConfigMap and Secret interactions in all namespaces at <code>Metadata</code> level</li>
-      <li>all other requests at <code>Metadata</code> level</li>
+      <li>namespaces interactions at <code>RequestResponse</code> level</li>
+      <li>the request body of deployments interactions in the namespace <code>webapps</code></li>
+      <li>ConfigMap and Secret interactions in all namespaces at the <code>Metadata</code> level</li>
+      <li>all other requests at the <code>Metadata</code> level</li>
     </ol>
+    <div class="danger">⚠️ Make sure the API server uses the extended policy. Failure to do so may result in a reduced score.</div>
+    <div class="note">Lab note: this practice node runs containerd rather than the Docker Engine, so use <code>crictl</code> (or <code>kubectl</code>) where you would use <code>docker</code>.</div>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/" target="_blank" rel="noopener">Auditing</a>
+      <a class="rl" href="https://kubernetes.io/docs/reference/config-api/apiserver-audit.v1/" target="_blank" rel="noopener">Audit Policy API</a>
+    </div>
     <button class="ans-btn" onclick="ta('a6')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a6">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -540,12 +778,17 @@ tail /var/log/kubernetes/audit-logs.txt</div>
     <div class="qhdr-r"><span class="dom-b">Cluster Hardening</span><span class="ns-b">prod / data</span><span class="pts-b">7 pts</span><span class="dchk">✓</span><span class="chev">▼</span></div>
   </div>
   <div class="qbody">
+    <div class="sl">Context</div>
+    <p>You must implement NetworkPolicies controlling the traffic flow of existing Deployments across namespaces.</p>
     <div class="sl">Task</div>
-    <ol>
-      <li>Create NetworkPolicy <span class="cb" onclick="cp(this,'deny-policy')"><span class="ci">⎘</span>deny-policy</span> in namespace <code>prod</code> (labeled <code>env: prod</code>) to block <strong>all ingress</strong> traffic.</li>
-      <li>Create NetworkPolicy <span class="cb" onclick="cp(this,'allow-from-prod')"><span class="ci">⎘</span>allow-from-prod</span> in namespace <code>data</code> (labeled <code>env: data</code>) to allow ingress <strong>only from Pods in the prod namespace</strong> — use the prod namespace label.</li>
-    </ol>
-    <div class="danger">⚠️ Do not modify or delete any namespaces or Pods — only create the two NetworkPolicies.</div>
+    <p>First, create a NetworkPolicy named <span class="cb" onclick="cp(this,'deny-policy')"><span class="ci">⎘</span>deny-policy</span> in the <code>prod</code> namespace to block all ingress traffic. The <code>prod</code> namespace is labeled <code>env:prod</code>.</p>
+    <p>Next, create a NetworkPolicy named <span class="cb" onclick="cp(this,'allow-from-prod')"><span class="ci">⎘</span>allow-from-prod</span> in the <code>data</code> namespace to allow ingress traffic only from Pods in the <code>prod</code> namespace. Use the label of the <code>prod</code> namespace to allow traffic. The <code>data</code> namespace is labeled <code>env:data</code>.</p>
+    <div class="danger">⚠️ Do not modify or delete any namespaces or Pods. Only create the required NetworkPolicies.</div>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://kubernetes.io/docs/concepts/services-networking/network-policies/" target="_blank" rel="noopener">Network Policies</a>
+      <a class="rl" href="https://kubernetes.io/docs/tasks/administer-cluster/declare-network-policy/" target="_blank" rel="noopener">Declare NetworkPolicy</a>
+    </div>
     <button class="ans-btn" onclick="ta('a7')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a7">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -596,14 +839,22 @@ kubectl -n prod get netpol; kubectl -n data get netpol</div>
     <div class="qhdr-r"><span class="dom-b">Cluster Hardening</span><span class="ns-b">prod</span><span class="pts-b">7 pts</span><span class="dchk">✓</span><span class="chev">▼</span></div>
   </div>
   <div class="qbody">
+    <div class="sl">Context</div>
+    <p>You must expose a web application using HTTPS routes. A default Cilium IngressClass is configured in the cluster.</p>
     <div class="sl">Task</div>
-    <p>A default <strong>Cilium</strong> IngressClass is configured. Create an Ingress named <span class="cb" onclick="cp(this,'web')"><span class="ci">⎘</span>web</span> in namespace <code>prod</code>:</p>
+    <p>Create an Ingress resource named <span class="cb" onclick="cp(this,'web')"><span class="ci">⎘</span>web</span> in the <code>prod</code> namespace and configure it as follows:</p>
     <ol>
-      <li>Route host <span class="cb" onclick="cp(this,'web.k8s.local')"><span class="ci">⎘</span>web.k8s.local</span>, all paths, to the existing Service <code>web</code></li>
-      <li>TLS termination using the existing Secret <span class="cb" onclick="cp(this,'web-cert')"><span class="ci">⎘</span>web-cert</span></li>
-      <li>Redirect HTTP requests to HTTPS</li>
+      <li>Route traffic for host <span class="cb" onclick="cp(this,'web.k8s.local')"><span class="ci">⎘</span>web.k8s.local</span> and all paths to the existing Service <code>web</code>.</li>
+      <li>Enable TLS termination using the existing Secret <span class="cb" onclick="cp(this,'web-cert')"><span class="ci">⎘</span>web-cert</span>.</li>
+      <li>Redirect HTTP requests to HTTPS.</li>
     </ol>
-    <div class="note">Test with: <code>curl -L http://web.k8s.local</code></div>
+    <div class="note">You can test your Ingress configuration with the following command:<br><code>curl -L http://web.k8s.local</code></div>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://docs.cilium.io/en/stable/network/servicemesh/ingress/" target="_blank" rel="noopener">Cilium Ingress</a>
+      <a class="rl" href="https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/" target="_blank" rel="noopener">NGINX Ingress cfg</a>
+      <a class="rl" href="https://kubernetes.io/docs/concepts/services-networking/ingress/#tls" target="_blank" rel="noopener">Ingress TLS</a>
+    </div>
     <button class="ans-btn" onclick="ta('a8')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a8">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -656,12 +907,17 @@ curl -kL http://web.k8s.local     # follows 301 to https and returns the nginx p
     <div class="qhdr-r"><span class="dom-b">Microservice Vulns</span><span class="ns-b">monitoring</span><span class="pts-b">7 pts</span><span class="dchk">✓</span><span class="chev">▼</span></div>
   </div>
   <div class="qbody">
+    <div class="sl">Context</div>
+    <p>A security audit has identified a Deployment improperly handling service account tokens, which could lead to security vulnerabilities.</p>
     <div class="sl">Task</div>
-    <ol>
-      <li>Modify ServiceAccount <span class="cb" onclick="cp(this,'stats-monitor-sa')"><span class="ci">⎘</span>stats-monitor-sa</span> in namespace <code>monitoring</code> to <strong>turn off automounting</strong> of API credentials.</li>
-      <li>Modify Deployment <span class="cb" onclick="cp(this,'stats-monitor')"><span class="ci">⎘</span>stats-monitor</span> to inject a ServiceAccount token mounted at <span class="cb" onclick="cp(this,'/var/run/secrets/kubernetes.io/serviceaccount/token')"><span class="ci">⎘</span>/var/run/secrets/kubernetes.io/serviceaccount/token</span>.</li>
-      <li>Use a <strong>Projected Volume named <code>token</code></strong>, mounted <strong>read-only</strong>.</li>
-    </ol>
+    <p>First, modify the existing ServiceAccount <span class="cb" onclick="cp(this,'stats-monitor-sa')"><span class="ci">⎘</span>stats-monitor-sa</span> in the namespace <code>monitoring</code> to turn off automounting of API credentials.</p>
+    <p>Next, modify the existing Deployment <span class="cb" onclick="cp(this,'stats-monitor')"><span class="ci">⎘</span>stats-monitor</span> in the namespace <code>monitoring</code> to inject a ServiceAccount token mounted at <span class="cb" onclick="cp(this,'/var/run/secrets/kubernetes.io/serviceaccount/token')"><span class="ci">⎘</span>/var/run/secrets/kubernetes.io/serviceaccount/token</span>.</p>
+    <p>Use a Projected Volume named <code>token</code> to inject the ServiceAccount token and ensure that it is mounted read-only.</p>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#opt-out-of-api-credential-automounting" target="_blank" rel="noopener">Opt-out automount</a>
+      <a class="rl" href="https://kubernetes.io/docs/concepts/storage/projected-volumes/#serviceaccounttoken" target="_blank" rel="noopener">Projected SA token</a>
+    </div>
     <button class="ans-btn" onclick="ta('a9')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a9">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -723,14 +979,25 @@ automountServiceAccountToken: false   # top-level field, NOT under metadata</div
   </div>
   <div class="qbody">
     <div class="sl">Task</div>
-    <p>The worker node runs kubelet <code>v1.30.0</code> and must be upgraded to <span class="cb" onclick="cp(this,'v1.30.1')"><span class="ci">⎘</span>v1.30.1</span>. SSH: <code>ssh root@&lt;worker-node&gt;</code> (password <code>Kd7wA3fX</code>). The v1.30 apt repo is already configured.</p>
-    <div class="sl">Steps required</div>
+    <p>The worker node is running an older kubelet patch version <span class="cb" onclick="cp(this,'v1.30.0')"><span class="ci">⎘</span>v1.30.0</span> and must be upgraded to <span class="cb" onclick="cp(this,'v1.30.1')"><span class="ci">⎘</span>v1.30.1</span>.</p>
+    <div class="sl">Access</div>
+    <p>The upgrade is performed on the worker node itself. SSH access is enabled — connect from this node with:</p>
+    <div class="note"><code>ssh root@&lt;worker-node&gt;</code> &nbsp; # password: <code>Kd7wA3fX</code></div>
+    <p>The Kubernetes apt repository (v1.30) is already configured on the worker, so you can install specific package versions with <code>apt-get</code>.</p>
+    <div class="sl">Requirements</div>
     <ol>
-      <li>Identify the worker with <code>kubectl get nodes</code></li>
+      <li>Identify the worker node name with <code>kubectl get nodes</code></li>
       <li>Drain the worker node</li>
-      <li>SSH in: upgrade kubeadm → <code>kubeadm upgrade node</code> → upgrade kubelet &amp; kubectl → restart kubelet</li>
+      <li>SSH to the worker; upgrade kubeadm, run <code>kubeadm upgrade node</code>, then upgrade kubelet and kubectl to v1.30.1 with the package manager and restart the kubelet</li>
       <li>Uncordon the node</li>
     </ol>
+    <p>Verify that the worker node is Ready and running v1.30.1.</p>
+    <div class="note">Note: After restarting the kubelet, the node may take up to 60 seconds to report the new version and return to Ready.</div>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/" target="_blank" rel="noopener">kubeadm upgrade</a>
+      <a class="rl" href="https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/" target="_blank" rel="noopener">Safely drain node</a>
+    </div>
     <button class="ans-btn" onclick="ta('a10')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a10">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -778,10 +1045,14 @@ kubectl get nodes    # node01 Ready, VERSION v1.30.1 (allow ~60s)</div>
   </div>
   <div class="qbody">
     <div class="sl">Task</div>
-    <ol>
-      <li>The <code>alpine</code> Deployment (ns <code>alpine</code>) has three containers on different alpine versions. Find which image contains <span class="cb" onclick="cp(this,'libcrypto3')"><span class="ci">⎘</span>libcrypto3</span> at version <span class="cb" onclick="cp(this,'3.1.4-r5')"><span class="ci">⎘</span>3.1.4-r5</span>.</li>
-      <li>Use the pre-installed <code>bom</code> tool to create an SPDX document for that image at <span class="cb" onclick="cp(this,'/home/candidate/alpine.spdx')"><span class="ci">⎘</span>/home/candidate/alpine.spdx</span>.</li>
-    </ol>
+    <p>The <code>alpine</code> Deployment in the <code>alpine</code> namespace has three containers that run different versions of the alpine image.</p>
+    <p>First, find out which version of the alpine image contains the <span class="cb" onclick="cp(this,'libcrypto3')"><span class="ci">⎘</span>libcrypto3</span> package at version <span class="cb" onclick="cp(this,'3.1.4-r5')"><span class="ci">⎘</span>3.1.4-r5</span>.</p>
+    <p>Next, use the pre-installed <code>bom</code> tool to create an SPDX document for the identified image version at <span class="cb" onclick="cp(this,'/home/candidate/alpine.spdx')"><span class="ci">⎘</span>/home/candidate/alpine.spdx</span>.</p>
+    <div class="note">You can find the bom tool documentation with <code>bom --help</code>.</div>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://kubernetes-sigs.github.io/bom/cli-reference/" target="_blank" rel="noopener">Bom CLI reference</a>
+    </div>
     <button class="ans-btn" onclick="ta('a11')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a11">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -824,7 +1095,16 @@ head /home/candidate/alpine.spdx    # starts with SPDXVersion: SPDX-2.3</div>
   </div>
   <div class="qbody">
     <div class="sl">Task</div>
-    <p>Namespace <code>restricted-ns</code> enforces the <code>restricted</code> Pod Security Standard. Deployment <span class="cb" onclick="cp(this,'pss-app')"><span class="ci">⎘</span>pss-app</span> is non-compliant and its Pods cannot start. Update it so the Pods comply and run.</p>
+    <p>Namespace <code>restricted-ns</code> enforces the <code>restricted</code> Pod Security Standard.</p>
+    <p>A Deployment <span class="cb" onclick="cp(this,'pss-app')"><span class="ci">⎘</span>pss-app</span> in this namespace is currently non-compliant and its Pods cannot start.</p>
+    <div class="sl">Requirements</div>
+    <p>Update the Deployment so that its Pods comply with the restricted Pod Security Standard.</p>
+    <p>Ensure the Pods run successfully in the restricted namespace.</p>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://kubernetes.io/docs/concepts/security/pod-security-standards/#restricted" target="_blank" rel="noopener">Pod Security Standards</a>
+      <a class="rl" href="https://kubernetes.io/docs/concepts/security/pod-security-admission/" target="_blank" rel="noopener">Pod Security Admission</a>
+    </div>
     <button class="ans-btn" onclick="ta('a12')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a12">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -871,12 +1151,16 @@ kubectl -n restricted-ns describe rs -l app=pss-app
   </div>
   <div class="qbody">
     <div class="sl">Task</div>
+    <p>Perform the following tasks to secure the cluster node:</p>
     <ol>
-      <li>Remove user <span class="cb" onclick="cp(this,'developer')"><span class="ci">⎘</span>developer</span> from the <code>docker</code> group — do not remove the user from any other group.</li>
-      <li>Reconfigure and restart the Docker daemon so the Unix socket belongs to group <code>root</code>.</li>
-      <li>Reconfigure and restart the Docker daemon so it does <strong>not listen on any TCP port</strong>.</li>
+      <li>Remove user <span class="cb" onclick="cp(this,'developer')"><span class="ci">⎘</span>developer</span> from the <code>docker</code> group. Do not remove the user from any other group.</li>
+      <li>Reconfigure and restart the Docker daemon to ensure that the Unix socket belongs to the group <code>root</code>.</li>
+      <li>Reconfigure and restart the Docker daemon to ensure it does not listen on any TCP port.</li>
     </ol>
-    <div class="note">Ensure the Kubernetes cluster is healthy afterwards.</div>
+    <p>After completing your work, ensure the Kubernetes cluster is healthy.</p>
+    <div class="danger">⚠️ Lab note: this lab node holds the Docker configuration but does not run a live systemd/dockerd, so <code>systemctl</code> commands will not work here (<em>System has not been booted with systemd...</em>). Edit the configuration directly; the grader inspects the on-disk config.</div>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res"><span class="rl" style="color:var(--text-dim);background:var(--code-bg);cursor:default;border-color:var(--border);">No allowed docs site — edit /etc/docker/daemon.json; use <code>dockerd --help</code></span></div>
     <button class="ans-btn" onclick="ta('a13')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a13">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -888,7 +1172,7 @@ groups developer                 # docker gone, other groups intact</div>
             <div class="why"><strong>Why the docker group is dangerous:</strong> membership = root-equivalent, because the member can run <code>docker run -v /:/host --privileged</code> and own the node. <code>gpasswd -d</code> removes exactly one group membership — never <code>userdel</code>.</div>
           </div>
         </div>
-        <div class="astep"><span class="astep-n">2</span><span class="astep-t">Fix the daemon configuration</span>
+        <div class="astep"><span class="astep-n">2</span><span class="astep-t">Fix the daemon configuration (file only — no live daemon here)</span>
           <div class="astep-b">
             <div class="cb-code">vi /etc/docker/daemon.json</div>
             <div class="cb-yaml">{
@@ -896,12 +1180,19 @@ groups developer                 # docker gone, other groups intact</div>
   "group": "root",                            // socket group: was "docker"
   "log-driver": "json-file"
 }</div>
-            <div class="why"><strong>Why?</strong> <code>tcp://0.0.0.0:2375</code> is an unauthenticated, unencrypted remote root API — anyone on the network can start privileged containers. The <code>group</code> key sets the owner group of <code>/var/run/docker.sock</code>; <code>root</code> restricts it to root. Also check systemd drop-ins: if the unit's <code>ExecStart</code> contains <code>-H tcp://…</code> it overrides/conflicts with daemon.json — remove it there too, then:</div>
-            <div class="cb-code">systemctl daemon-reload
-systemctl restart docker
-ss -tlnp | grep 2375        # nothing
-stat -c '%U:%G' /var/run/docker.sock   # root:root
-kubectl get nodes           # cluster still healthy</div>
+            <div class="why"><strong>Why?</strong> <code>tcp://0.0.0.0:2375</code> is an unauthenticated, unencrypted remote root API — anyone on the network can start privileged containers. The <code>group</code> key sets the owner group of <code>/var/run/docker.sock</code>; <code>root</code> restricts it to root.</div>
+            <div class="why"><strong>Why no <code>systemctl restart docker</code>?</strong> This lab node holds the Docker configuration but doesn't run a live systemd/dockerd (<code>systemctl</code> will error with "System has not been booted with systemd"). There's nothing to restart — the grader reads <code>/etc/docker/daemon.json</code> and the socket's on-disk group directly, so saving the file is the whole task. On a real node with a live daemon you would still run <code>systemctl daemon-reload &amp;&amp; systemctl restart docker</code> after this edit — just not here.</div>
+            <div class="cb-code">cat /etc/docker/daemon.json          # confirm hosts + group
+stat -c '%U:%G' /var/run/docker.sock 2>/dev/null   # if the socket exists, confirm root:root
+kubectl get nodes                    # cluster still healthy</div>
+          </div>
+        </div>
+        <div class="astep"><span class="astep-n">3</span><span class="astep-t">Scoring checklist</span>
+          <div class="astep-b">
+            <div class="chk-row"><span class="chk-ic">✔</span><span class="chk-tx">developer not in docker group, still in other groups</span></div>
+            <div class="chk-row"><span class="chk-ic">✔</span><span class="chk-tx">daemon.json group: "root" (or socket already root:root)</span></div>
+            <div class="chk-row"><span class="chk-ic">✔</span><span class="chk-tx">daemon.json hosts contains no tcp:// entries</span></div>
+            <div class="chk-row"><span class="chk-ic">✔</span><span class="chk-tx">Cluster still healthy (kubectl get nodes)</span></div>
           </div>
         </div>
       </div>
@@ -918,52 +1209,58 @@ kubectl get nodes           # cluster still healthy</div>
   </div>
   <div class="qbody">
     <div class="sl">Task</div>
+    <p>Istio is installed in the cluster. Deployment <span class="cb" onclick="cp(this,'target-app')"><span class="ci">⎘</span>target-app</span> runs in namespace <code>app-ns</code>, but the namespace was never enabled for sidecar injection, so its pods are not in the mesh.</p>
+    <div class="sl">Requirements</div>
     <ol>
-      <li><code>PeerAuthentication</code> named <span class="cb" onclick="cp(this,'target-mtls')"><span class="ci">⎘</span>target-mtls</span> in <code>app-ns</code>: <strong>STRICT</strong> mTLS for workload selector <code>app: target-app</code></li>
-      <li>Port-level exception: port <code>8080</code> uses <strong>PERMISSIVE</strong> mode</li>
-      <li><code>AuthorizationPolicy</code> named <span class="cb" onclick="cp(this,'allow-client')"><span class="ci">⎘</span>allow-client</span> in <code>app-ns</code>: allow requests to target-app <strong>only from namespace client-ns</strong></li>
+      <li>Enable Istio sidecar injection on namespace <code>app-ns</code> (the namespace label documented on Istio's sidecar-injection page)</li>
+      <li>Roll the <code>target-app</code> workload so its pods are recreated and would be admitted with the sidecar injected — existing pods are never injected retroactively</li>
+      <li>Create a <code>PeerAuthentication</code> named <span class="cb" onclick="cp(this,'default')"><span class="ci">⎘</span>default</span> in namespace <code>app-ns</code> that enforces <strong>STRICT</strong> mutual TLS for the whole namespace</li>
     </ol>
+    <div class="note">Note: This lab ships the Istio security CRDs without the istiod webhook, so no istio-proxy container is literally added to the pods — do not wait for 2/2. Grading checks the work you do: the namespace label, the re-roll, and the policy.</div>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://istio.io/latest/docs/setup/additional-setup/sidecar-injection/" target="_blank" rel="noopener">Istio Sidecar Injection</a>
+      <a class="rl" href="https://istio.io/latest/docs/reference/config/security/peer_authentication/" target="_blank" rel="noopener">Istio PeerAuthentication</a>
+      <a class="rl" href="https://istio.io/latest/docs/reference/config/security/authorization-policy/" target="_blank" rel="noopener">Istio AuthorizationPolicy</a>
+    </div>
     <button class="ans-btn" onclick="ta('a14')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a14">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
       <div class="ans-body">
-        <div class="astep"><span class="astep-n">1</span><span class="astep-t">PeerAuthentication with a port-level exception</span>
+        <div class="astep"><span class="astep-n">1</span><span class="astep-t">Enable sidecar injection on the namespace</span>
+          <div class="astep-b">
+            <div class="cb-code">kubectl label namespace app-ns istio-injection=enabled</div>
+            <div class="why"><strong>Why this label?</strong> Istio's automatic sidecar injection is controlled by the <code>istio-injection=enabled</code> label on a namespace — this is the exact label documented on Istio's sidecar-injection page. The istiod mutating webhook watches for this label and injects the <code>istio-proxy</code> container into any Pod created afterward in that namespace. It only affects <em>new</em> Pods — existing ones are never touched retroactively, which is why step 2 is required.</div>
+          </div>
+        </div>
+        <div class="astep"><span class="astep-n">2</span><span class="astep-t">Roll target-app so its Pods are recreated under the new label</span>
+          <div class="astep-b">
+            <div class="cb-code">kubectl -n app-ns rollout restart deployment target-app
+kubectl -n app-ns rollout status deployment target-app</div>
+            <div class="why"><strong>Why a rollout restart?</strong> Labeling the namespace doesn't touch Pods that already exist. A rollout restart recreates every Pod, so each one goes through admission again while the namespace carries <code>istio-injection=enabled</code> — that's the trigger point for injection.</div>
+            <div class="note" style="margin:8px 0 0;">📌 This lab ships the Istio security CRDs without the istiod webhook, so no <code>istio-proxy</code> container is literally added — don't wait for Pods to show 2/2 containers. Grading checks the namespace label and that the workload was re-rolled, not the live container count.</div>
+          </div>
+        </div>
+        <div class="astep"><span class="astep-n">3</span><span class="astep-t">Namespace-wide STRICT PeerAuthentication named "default"</span>
           <div class="astep-b">
             <div class="cb-yaml">apiVersion: security.istio.io/v1
 kind: PeerAuthentication
 metadata:
-  name: target-mtls
+  name: default
   namespace: app-ns
 spec:
-  selector:
-    matchLabels:
-      app: target-app
   mtls:
-    mode: STRICT
-  portLevelMtls:
-    8080:
-      mode: PERMISSIVE</div>
-            <div class="why"><strong>STRICT vs PERMISSIVE:</strong> STRICT rejects any plaintext connection — every caller must present an Istio mTLS certificate. PERMISSIVE accepts both, which is exactly what non-mesh health/probe traffic on 8080 needs. <code>portLevelMtls</code> only works with a workload <code>selector</code> (not on mesh/namespace-wide policies).</div>
+    mode: STRICT</div>
+            <div class="why"><strong>Why no <code>selector</code> and why the name "default"?</strong> A PeerAuthentication with no <code>spec.selector</code> applies to every workload in the namespace it's created in — that's what "STRICT mutual TLS for the whole namespace" means. Naming it <code>default</code> is the Istio convention for a namespace-wide mesh policy (mirrors the cluster-wide <code>default</code> policy in <code>istio-system</code>). Adding a <code>selector</code> here would narrow it back down to one workload, which is not what was asked.</div>
+            <div class="cb-code">kubectl apply -f peer-auth.yaml
+kubectl -n app-ns get peerauthentication default -o yaml</div>
           </div>
         </div>
-        <div class="astep"><span class="astep-n">2</span><span class="astep-t">AuthorizationPolicy restricting the caller namespace</span>
+        <div class="astep"><span class="astep-n">4</span><span class="astep-t">Scoring checklist</span>
           <div class="astep-b">
-            <div class="cb-yaml">apiVersion: security.istio.io/v1
-kind: AuthorizationPolicy
-metadata:
-  name: allow-client
-  namespace: app-ns
-spec:
-  selector:
-    matchLabels:
-      app: target-app
-  action: ALLOW
-  rules:
-    - from:
-        - source:
-            namespaces: ["client-ns"]</div>
-            <div class="why"><strong>Why this locks everyone else out:</strong> once an ALLOW policy matches a workload, all requests not matched by any rule are denied by default — so listing only <code>client-ns</code> implicitly denies every other namespace. Source-namespace identity comes from the mTLS peer certificate, which is why STRICT mTLS and AuthorizationPolicy pair together.</div>
-            <div class="cb-code">kubectl -n app-ns get peerauthentication,authorizationpolicy</div>
+            <div class="chk-row"><span class="chk-ic">✔</span><span class="chk-tx">Namespace app-ns labeled istio-injection=enabled</span></div>
+            <div class="chk-row"><span class="chk-ic">✔</span><span class="chk-tx">target-app Deployment rolled (Pods recreated after the label was set)</span></div>
+            <div class="chk-row"><span class="chk-ic">✔</span><span class="chk-tx">PeerAuthentication named "default" in app-ns, no selector, mtls.mode: STRICT</span></div>
           </div>
         </div>
       </div>
@@ -979,15 +1276,20 @@ spec:
     <div class="qhdr-r"><span class="dom-b">Supply Chain</span><span class="ns-b">bouncer</span><span class="pts-b">7 pts</span><span class="dchk">✓</span><span class="chev">▼</span></div>
   </div>
   <div class="qbody">
+    <div class="sl">Context</div>
+    <p>You must fully integrate a container image scanner into the kubeadm provisioned cluster.</p>
     <div class="sl">Task</div>
-    <p>An incomplete configuration is at <span class="cb" onclick="cp(this,'/etc/kubernetes/bouncer')"><span class="ci">⎘</span>/etc/kubernetes/bouncer</span>; the scanner endpoint is <span class="cb" onclick="cp(this,'https://smooth-yak.local/review')"><span class="ci">⎘</span>https://smooth-yak.local/review</span>.</p>
-    <ol>
-      <li>Enable the admission plugin(s) needed for the provided AdmissionConfiguration</li>
-      <li>Configure ImagePolicyWebhook to <strong>deny images on backend failure</strong></li>
-      <li>Point the backend kubeconfig to the scanner endpoint</li>
-      <li>Test with <code>/home/candidate/vulnerable.yaml</code> — it should be <strong>denied</strong></li>
-    </ol>
-    <div class="note">Scanner log: <code>/var/log/nginx/access_log</code>. You may delete/re-create the test resource as needed.</div>
+    <p>Given an incomplete configuration located at <span class="cb" onclick="cp(this,'/etc/kubernetes/bouncer')"><span class="ci">⎘</span>/etc/kubernetes/bouncer</span> and a functional container image scanner with an HTTPS endpoint at <span class="cb" onclick="cp(this,'https://smooth-yak.local/review')"><span class="ci">⎘</span>https://smooth-yak.local/review</span>, perform the following tasks to implement a validating admission controller.</p>
+    <p>First, re-configure the API server to enable all admission plugin(s) to support the provided AdmissionConfiguration.</p>
+    <p>Next, re-configure the ImagePolicyWebhook configuration to deny images on backend failure.</p>
+    <p>Next, complete the backend configuration to point to the container image scanner's endpoint at https://smooth-yak.local/review.</p>
+    <p>Finally, to test the configuration, deploy the test resource defined in <code>/home/candidate/vulnerable.yaml</code> which is using an image that should be denied.</p>
+    <div class="note">You may delete and re-create the resource as often as needed.<br>The container image scanner's log file is located at <code>/var/log/nginx/access_log</code>.</div>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#imagepolicywebhook" target="_blank" rel="noopener">ImagePolicyWebhook</a>
+      <a class="rl" href="https://kubernetes.io/docs/reference/config-api/apiserver-config.v1/" target="_blank" rel="noopener">AdmissionConfiguration</a>
+    </div>
     <button class="ans-btn" onclick="ta('a15')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a15">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -1046,15 +1348,25 @@ tail /var/log/nginx/access_log   # shows the POSTed /review requests</div>
   </div>
   <div class="qbody">
     <div class="sl">Context</div>
-    <p>For testing purposes, the API server was configured to allow unauthenticated and unauthorized access.</p>
+    <p>For testing purposes, the kubeadm provisioned cluster's API server was configured to allow unauthenticated and unauthorized access.</p>
     <div class="sl">Task</div>
+    <p>First, secure the cluster's API server configuring it as follows:</p>
     <ol>
       <li>Forbid anonymous authentication</li>
       <li>Use authorization mode <span class="cb" onclick="cp(this,'Node,RBAC')"><span class="ci">⎘</span>Node,RBAC</span></li>
       <li>Use admission controller <span class="cb" onclick="cp(this,'NodeRestriction')"><span class="ci">⎘</span>NodeRestriction</span></li>
-      <li>Clean up: remove the ClusterRoleBinding <span class="cb" onclick="cp(this,'system:anonymous')"><span class="ci">⎘</span>system:anonymous</span></li>
     </ol>
-    <div class="danger">⚠️ kubectl currently uses anonymous access and will stop working — switch to <code>/etc/kubernetes/admin.conf</code>.</div>
+    <p>The cluster uses the Docker Engine as its container runtime. If needed, use the <code>docker</code> command to troubleshoot running containers.</p>
+    <div class="danger">⚠️ kubectl is configured to use unauthenticated and unauthorized access. You do not have to change it but be aware that kubectl will stop working once you have secured the cluster.</div>
+    <div class="note">You can use the cluster's original kubectl configuration file located at <code>/etc/kubernetes/admin.conf</code> to access the secured cluster.</div>
+    <p>Next, to clean up, remove the ClusterRoleBinding <span class="cb" onclick="cp(this,'system:anonymous')"><span class="ci">⎘</span>system:anonymous</span>.</p>
+    <div class="note">Lab note: this practice node runs containerd rather than the Docker Engine, so use <code>crictl</code> (or <code>kubectl</code>) where you would use <code>docker</code>.</div>
+    <div class="sl">📚 Allowed Docs</div>
+    <div class="res">
+      <a class="rl" href="https://kubernetes.io/docs/reference/access-authn-authz/authentication/#anonymous-requests" target="_blank" rel="noopener">Anonymous requests</a>
+      <a class="rl" href="https://kubernetes.io/docs/reference/access-authn-authz/authorization/" target="_blank" rel="noopener">Authorization modes</a>
+      <a class="rl" href="https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#noderestriction" target="_blank" rel="noopener">NodeRestriction</a>
+    </div>
     <button class="ans-btn" onclick="ta('a16')">💡 Show Detailed Answer</button>
     <div class="ans-sec" id="a16">
       <div class="ans-hdr">✦ Detailed Answer &amp; Explanation</div>
@@ -1084,63 +1396,177 @@ kubectl delete clusterrolebinding system:anonymous</div>
   </div>
 </div>
 
-</div><!-- /container -->
-<div class="toast" id="toast">Copied!</div>
+
+  </main>
+</div>
+
+<footer>
+  Study sheet for <a href="https://github.com/emran-hsaz/CKS-Exam-Simulator-5">CKS-Exam-Simulator-5</a>.
+  Progress is stored in this browser only. Shortcuts: <code>/</code> search · <code>t</code> theme · <code>Esc</code> clear.
+</footer>
+
+<div class="toast" id="toast">Copied</div>
+
 <script>
+/* ── theme ─────────────────────────────────────────────── */
+const root=document.documentElement;
+const sysDark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
+function applyTheme(t){
+  const eff = t==='auto' ? (sysDark()?'dark':'light') : t;
+  root.setAttribute('data-theme',eff);
+  document.getElementById('theme').textContent = t==='auto' ? '◐' : (eff==='dark'?'☾':'☀');
+  document.getElementById('theme').title =
+    'Theme: '+t+' — click to change (t)';
+}
+let theme=localStorage.getItem('cks5-theme')||'auto';
+applyTheme(theme);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(theme==='auto')applyTheme('auto')});
+document.getElementById('theme').onclick=()=>{
+  theme = theme==='auto' ? 'light' : theme==='light' ? 'dark' : 'auto';
+  localStorage.setItem('cks5-theme',theme); applyTheme(theme);
+};
+
+/* ── domain colours applied to cards, index and spine ──── */
+const DOM={cs:'--d-cs',ch:'--d-ch',sh:'--d-sh',mv:'--d-mv',sc:'--d-sc',rs:'--d-rs'};
+const DOMNAME={cs:'Cluster Setup',ch:'Cluster Hardening',sh:'System Hardening',
+               mv:'Microservice Vulns',sc:'Supply Chain',rs:'Runtime Security'};
+document.querySelectorAll('.qcard,.ix').forEach(el=>{
+  const v=DOM[el.dataset.d]; if(v) el.style.setProperty('--dc',`var(${v})`);
+});
+
+/* ── progress ──────────────────────────────────────────── */
 const TOTAL=16;
 const done=new Set(JSON.parse(localStorage.getItem('cks-sim5-done')||'[]'));
-function save(){localStorage.setItem('cks-sim5-done',JSON.stringify([...done]));}
+const save=()=>localStorage.setItem('cks-sim5-done',JSON.stringify([...done]));
+
+/* build the spine */
+const spine=document.getElementById('spine');
+for(let i=1;i<=TOTAL;i++){
+  const d=document.getElementById('q'+i).dataset.d;
+  const b=document.createElement('button');
+  b.className='tick'; b.dataset.q=i;
+  b.style.setProperty('--dc',`var(${DOM[d]})`);
+  b.innerHTML='<i></i><span>Q'+String(i).padStart(2,'0')+' · '+DOMNAME[d]+'</span>';
+  b.title='Q'+i+' — '+DOMNAME[d];
+  b.onclick=()=>openQ(i);
+  spine.appendChild(b);
+}
+
 function upd(){
-  const n=done.size;
-  document.getElementById('prog-txt').textContent=n+' / '+TOTAL;
-  document.getElementById('prog-bar').style.width=(n/TOTAL*100)+'%';
+  document.getElementById('prog-txt').textContent=done.size+'/'+TOTAL;
+  document.getElementById('prog-bar').style.width=(done.size/TOTAL*100)+'%';
   for(let i=1;i<=TOTAL;i++){
-    const c=document.getElementById('q'+i);
-    const x=document.querySelector('#ig .ix:nth-child('+i+')');
-    if(done.has(i)){c&&c.classList.add('done');x&&x.classList.add('done');}
-    else{c&&c.classList.remove('done');x&&x.classList.remove('done');}
+    const on=done.has(i);
+    document.getElementById('q'+i).classList.toggle('done',on);
+    document.querySelector(`.ix[data-q="${i}"]`).classList.toggle('done',on);
+    document.querySelector(`.tick[data-q="${i}"]`).classList.toggle('on',on);
   }
 }
-function fd(d){
-  document.querySelectorAll('.dbtn').forEach(b=>b.classList.remove('active'));
-  document.querySelector('[data-d="'+d+'"]').classList.add('active');
-  document.querySelectorAll('.qcard').forEach(c=>{
-    if(d==='all'||c.dataset.d===d){c.classList.remove('hidden');}
-    else{c.classList.add('hidden');c.classList.remove('open');}
-  });
-  document.querySelectorAll('#ig .ix').forEach(x=>{
-    if(d==='all'||x.dataset.d===d){x.classList.remove('hidden');}
-    else{x.classList.add('hidden');}
-  });
+function md(n){ done.has(n)?done.delete(n):done.add(n); save(); upd(); }
+
+/* ── open / close ──────────────────────────────────────── */
+function markCurrent(n){
+  document.querySelectorAll('.tick').forEach(t=>t.classList.toggle('cur',+t.dataset.q===n));
 }
 function tq(n){
-  const c=document.getElementById('q'+n);
-  const o=c.classList.contains('open');
-  document.querySelectorAll('.qcard.open').forEach(x=>x.classList.remove('open'));
-  if(!o)c.classList.add('open');
+  const c=document.getElementById('q'+n), was=c.classList.contains('open');
+  c.classList.toggle('open',!was);
+  markCurrent(was?0:n);
 }
-function oq(n){
+function oq(n){ openQ(n); }
+function openQ(n){
   const c=document.getElementById('q'+n);
-  document.querySelectorAll('.qcard.open').forEach(x=>x.classList.remove('open'));
-  c.classList.add('open');
-  setTimeout(()=>c.scrollIntoView({behavior:'smooth',block:'start'}),50);
+  c.classList.remove('hidden'); c.classList.add('open'); markCurrent(n);
+  setTimeout(()=>c.scrollIntoView({behavior:'smooth',block:'start'}),40);
 }
-function md(n){if(done.has(n))done.delete(n);else done.add(n);save();upd();}
+document.getElementById('expand').onclick=()=>{
+  const cards=[...document.querySelectorAll('.qcard:not(.hidden)')];
+  const anyClosed=cards.some(c=>!c.classList.contains('open'));
+  cards.forEach(c=>c.classList.toggle('open',anyClosed));
+};
+
+/* ── answers ───────────────────────────────────────────── */
 function ta(id){
-  const s=document.getElementById(id);
-  const b=s.previousElementSibling;
-  if(s.classList.contains('open')){s.classList.remove('open');b.textContent='💡 Show Detailed Answer';}
-  else{s.classList.add('open');b.textContent='🔼 Hide Answer';}
+  const s=document.getElementById(id), b=s.previousElementSibling;
+  const open=s.classList.toggle('open');
+  b.textContent = open ? '▲ Hide answer' : '💡 Show detailed answer';
 }
+
+/* ── copy ──────────────────────────────────────────────── */
 let tt;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),1500);
+}
+function writeClip(text){
+  return (navigator.clipboard&&window.isSecureContext)
+    ? navigator.clipboard.writeText(text)
+    : new Promise(res=>{const a=document.createElement('textarea');a.value=text;
+        a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);
+        a.select();document.execCommand('copy');a.remove();res();});
+}
 function cp(el,text){
   const d=text.replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
-  navigator.clipboard.writeText(d).then(()=>{
-    el.classList.add('copied');setTimeout(()=>el.classList.remove('copied'),1200);
-    const t=document.getElementById('toast');t.textContent='Copied: '+d;t.classList.add('show');
-    clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1600);
-  }).catch(()=>{const a=document.createElement('textarea');a.value=d;document.body.appendChild(a);a.select();document.execCommand('copy');document.body.removeChild(a);});
+  writeClip(d).then(()=>{
+    el.classList.add('copied'); setTimeout(()=>el.classList.remove('copied'),1200);
+    toast('Copied  '+d);
+  }).catch(()=>toast('Copy failed'));
 }
+/* add a copy button to every code block */
+document.querySelectorAll('.cb-code,.cb-yaml').forEach(block=>{
+  const b=document.createElement('button');
+  b.className='copybtn'; b.textContent='copy'; b.type='button';
+  b.onclick=e=>{
+    e.stopPropagation();
+    writeClip(block.textContent.replace(/\s*copy$/,'')).then(()=>{
+      b.textContent='copied'; b.classList.add('copied');
+      setTimeout(()=>{b.textContent='copy';b.classList.remove('copied')},1200);
+      toast('Copied code block');
+    });
+  };
+  block.appendChild(b);
+});
+
+/* ── filter + search ───────────────────────────────────── */
+let curDom='all';
+function applyFilter(){
+  const term=document.getElementById('q').value.trim().toLowerCase();
+  let shown=0;
+  document.querySelectorAll('.qcard').forEach(c=>{
+    const okDom = curDom==='all'||c.dataset.d===curDom;
+    const okTxt = !term||c.textContent.toLowerCase().includes(term);
+    const vis=okDom&&okTxt;
+    c.classList.toggle('hidden',!vis);
+    if(!vis)c.classList.remove('open');
+    if(vis)shown++;
+  });
+  document.querySelectorAll('.ix').forEach(x=>{
+    const n=+x.dataset.q;
+    x.classList.toggle('hidden',
+      document.getElementById('q'+n).classList.contains('hidden'));
+    x.style.display=x.classList.contains('hidden')?'none':'';
+  });
+  document.getElementById('empty').classList.toggle('show',shown===0);
+}
+document.getElementById('chips').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b)return;
+  document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); curDom=b.dataset.d; applyFilter();
+});
+document.getElementById('q').addEventListener('input',applyFilter);
+document.querySelectorAll('.ix').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();openQ(+a.dataset.q)});
+});
+
+/* ── keyboard ──────────────────────────────────────────── */
+addEventListener('keydown',e=>{
+  const typing=/^(INPUT|TEXTAREA)$/.test(e.target.tagName);
+  if(e.key==='/'&&!typing){e.preventDefault();document.getElementById('q').focus()}
+  else if(e.key==='Escape'){const s=document.getElementById('q');s.value='';applyFilter();s.blur()}
+  else if(e.key==='t'&&!typing){document.getElementById('theme').click()}
+});
+
 upd();
 </script>
 </body>
