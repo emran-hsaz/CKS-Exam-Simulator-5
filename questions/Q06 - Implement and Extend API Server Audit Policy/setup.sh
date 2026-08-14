@@ -20,8 +20,10 @@ rules:
     userGroups: ["system:authenticated"]
     nonResourceURLs: ["/api*", "/version"]
 POLICY
+BK="/var/backups/cks-sim5"; mkdir -p "$BK"
 if [ -f "$APISERVER" ]; then
-  cp "$APISERVER" "${APISERVER}.bak.q6"
+  # CRITICAL: backups must NOT live in /etc/kubernetes/manifests (static-pod dir)
+  [ -f "$BK/kube-apiserver.yaml.q6" ] || cp "$APISERVER" "$BK/kube-apiserver.yaml.q6"
   sed -i '/audit-policy-file/d;/audit-log-path/d;/audit-log-maxbackup/d;/audit-log-maxage/d;/audit-log-maxsize/d' "$APISERVER"
 fi
 echo "Done."

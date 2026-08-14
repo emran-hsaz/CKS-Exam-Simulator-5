@@ -1,0 +1,123 @@
+#!/bin/bash
+# =============================================================================
+# audit — per-question isolation harness.
+#
+#   ./audit <n>     run the full cycle for one question
+#   ./audit all     run 1..16 sequentially
+#   ./audit <n> -q  quiet (summary lines only)
+#
+# Cycle, exactly as the audit protocol requires:
+#   clean -> setup n -> baseline check (must NOT already pass)
+#         -> reference solve -> check (must be full marks)
+#         -> negative test (must lose marks)
+#         -> reset n -> verify clean
+# =============================================================================
+set -uo pipefail
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$DIR/audit-lib.sh"
+
+RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'
+CYAN='\033[0;36m'; BOLD='\033[1m'; NC='\033[0m'
+QUIET=0; RESULTS=()
+
+log()  { [ "$QUIET" -eq 1 ] || echo -e "$@"; }
+step() { log "\n${CYAN}--- $* ---${NC}"; }
+
+# Extract "Score: X/Y" from a checker run.
+score_of() { echo "$1" | grep -oE 'Score: [0-9]+/[0-9]+' | head -1 | cut -d' ' -f2; }
+num()      { echo "${1:-0/0}" | cut -d/ -f1; }
+den()      { echo "${1:-0/0}" | cut -d/ -f2; }
+
+run_check() { bash "$DIR/questions/$(ls "$DIR/questions" | grep "^Q$(printf %02d "$1")")/check.sh" 2>&1; }
+
+audit_one() {
+  local n=$1 verdict="PASS" issues=()
+  echo -e "\n${BOLD}${CYAN}==================== QUESTION $n ====================${NC}"
+
+  step "reset (pre-clean)"
+  "$DIR/reset" "$n" >/dev/null 2>&1
+
+  step "setup $n"
+  local so; so=$("$DIR/setup" "$n" 2>&1); log "$so"
+  if echo "$so" | grep -qiE '✘|failed to|error:'; then
+    issues+=("setup reported an error"); verdict="FAIL"
+  fi
+
+  step "baseline check (setup must NOT pre-solve the task)"
+  local b bs; b=$(run_check "$n"); bs=$(score_of "$b"); log "$b"
+  local bn; bn=$(num "$bs"); local bd; bd=$(den "$bs")
+  if [ "${bn:-0}" -eq "${bd:-1}" ] && [ "${bd:-0}" -gt 0 ]; then
+    issues+=("BASELINE ALREADY FULL MARKS ($bs) — setup solves the question")
+    verdict="FAIL"
+  elif [ "${bn:-0}" -gt 0 ]; then
+    issues+=("baseline is non-zero ($bs) — setup pre-satisfies some criteria")
+    [ "$verdict" = "PASS" ] && verdict="PASS WITH ISSUES"
+  fi
+
+  step "apply reference solution"
+  if declare -f "solve_$n" >/dev/null; then "solve_$n" 2>&1 | tail -5; fi
+
+  step "check (expect FULL marks)"
+  local c cs; c=$(run_check "$n"); cs=$(score_of "$c"); log "$c"
+  local cn; cn=$(num "$cs"); local cd; cd=$(den "$cs")
+  local ec; run_check "$n" >/dev/null 2>&1; ec=$?
+  if [ "${cn:-0}" -ne "${cd:-1}" ]; then
+    issues+=("correct solution scored $cs, not full marks (checker exit=$ec)")
+    verdict="FAIL"
+  fi
+
+  step "negative test (expect marks to drop)"
+  if declare -f "break_$n" >/dev/null; then
+    "break_$n" >/dev/null 2>&1
+    sleep 5
+    local d ds; d=$(run_check "$n"); ds=$(score_of "$d"); log "$d"
+    local dn; dn=$(num "$ds")
+    if [ "${dn:-0}" -ge "${cn:-0}" ] && [ "${cn:-0}" -gt 0 ]; then
+      issues+=("NEGATIVE TEST DID NOT LOSE MARKS ($ds) — checker too permissive")
+      verdict="FAIL"
+    fi
+  else
+    log "  (no negative test defined)"
+  fi
+
+  step "reset $n"
+  "$DIR/reset" "$n" >/dev/null 2>&1
+
+  step "verify clean"
+  local r rs; r=$(run_check "$n"); rs=$(score_of "$r")
+  local rn; rn=$(num "$rs")
+  if [ "${rn:-0}" -gt 0 ]; then
+    issues+=("after reset the checker still awards $rs — state leaked")
+    [ "$verdict" = "PASS" ] && verdict="PASS WITH ISSUES"
+  fi
+  # backups must never be left inside the static-pod directory
+  local stray; stray=$(ls /etc/kubernetes/manifests/ 2>/dev/null | grep -cE '\.bak|\.orig|\.q[0-9]+$')
+  if [ "${stray:-0}" -gt 0 ]; then
+    issues+=("$stray stray file(s) left in /etc/kubernetes/manifests — static-pod risk")
+    verdict="FAIL"
+  fi
+
+  local col=$GREEN; [ "$verdict" = "FAIL" ] && col=$RED
+  [ "$verdict" = "PASS WITH ISSUES" ] && col=$YELLOW
+  echo -e "\n${col}${BOLD}Q$n: $verdict${NC}   baseline=$bs solved=$cs after-reset=$rs"
+  for i in "${issues[@]}"; do echo -e "   ${YELLOW}- $i${NC}"; done
+  RESULTS+=("$n|$verdict|$bs|$cs|$rs")
+}
+
+case "${1:-}" in
+  ""|-h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+esac
+[ "${2:-}" = "-q" ] && QUIET=1
+
+if [ "$1" = "all" ]; then
+  for n in $(seq 1 16); do audit_one "$n"; done
+else
+  audit_one "$1"
+fi
+
+echo -e "\n${BOLD}${CYAN}==================== SUMMARY ====================${NC}"
+printf "%-4s %-18s %-10s %-10s %-10s\n" "Q" "VERDICT" "BASELINE" "SOLVED" "POST-RESET"
+for r in "${RESULTS[@]}"; do
+  IFS='|' read -r n v b c rr <<< "$r"
+  printf "%-4s %-18s %-10s %-10s %-10s\n" "$n" "$v" "$b" "$c" "$rr"
+done

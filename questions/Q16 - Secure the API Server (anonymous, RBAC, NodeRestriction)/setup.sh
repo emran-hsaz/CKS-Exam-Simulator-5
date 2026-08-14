@@ -3,9 +3,14 @@ echo "Setting up Q16 — insecure API server..."
 APISERVER="/etc/kubernetes/manifests/kube-apiserver.yaml"
 K="kubectl --kubeconfig /etc/kubernetes/admin.conf"
 
+BK="/var/backups/cks-sim5"; mkdir -p "$BK"
 if [ -f "$APISERVER" ]; then
-  cp "$APISERVER" "${APISERVER}.bak.q16"
+  # CRITICAL: keep backups out of the static-pod dir, and never overwrite a good one
+  [ -f "$BK/kube-apiserver.yaml.q16" ] || cp "$APISERVER" "$BK/kube-apiserver.yaml.q16"
   sed -i 's/--authorization-mode=.*/--authorization-mode=AlwaysAllow/' "$APISERVER"
+  # kubeadm enables NodeRestriction by default. Leaving it on would hand the
+  # candidate one of the graded criteria for free, so strip it here.
+  sed -i '/--enable-admission-plugins=/d' "$APISERVER"
   grep -q 'anonymous-auth' "$APISERVER" \
     && sed -i 's/--anonymous-auth=.*/--anonymous-auth=true/' "$APISERVER" \
     || sed -i '/- kube-apiserver/a\    - --anonymous-auth=true' "$APISERVER"

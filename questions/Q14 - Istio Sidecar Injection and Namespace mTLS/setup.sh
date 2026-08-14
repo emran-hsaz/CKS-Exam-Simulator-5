@@ -35,6 +35,9 @@ YAML
 kubectl create namespace app-ns --dry-run=client -o yaml | kubectl apply -f -
 kubectl label namespace app-ns istio-injection- >/dev/null 2>&1 || true
 
+# recreate cleanly so a re-run cannot inherit a previous roll (restartedAt /
+# bumped generation would otherwise pre-satisfy the "was rolled" criterion)
+kubectl -n app-ns delete deployment target-app --ignore-not-found >/dev/null 2>&1
 kubectl -n app-ns create deployment target-app --image=nginx:alpine --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n app-ns rollout status deployment target-app --timeout=60s >/dev/null 2>&1
 

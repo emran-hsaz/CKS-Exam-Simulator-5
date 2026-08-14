@@ -13,13 +13,32 @@ score_line() {
   if [ "$score" -eq "$MARKS" ]; then echo -e "\n  ${GREEN}${BOLD}Score: $score/$MARKS ($p%) — Perfect!${NC}\n"
   elif [ "$score" -gt 0 ]; then  echo -e "\n  ${YELLOW}${BOLD}Score: $score/$MARKS ($p%) — Keep going!${NC}\n"
   else                           echo -e "\n  ${RED}${BOLD}Score: $score/$MARKS ($p%) — Try again!${NC}\n"; fi
+  # exit code reflects the result so this can be driven from CI / a test harness:
+  #   0 = full marks, 1 = partial credit, 2 = no credit
+  if   [ "$score" -eq "$MARKS" ]; then return 0
+  elif [ "$score" -gt 0 ];        then return 1
+  else                                 return 2; fi
+}
+
+# Poll a jsonpath until it is non-empty and > 0, so a Deployment that is still
+# rolling out is not scored as a wrong answer. Usage: wait_num <secs> <args...>
+wait_num() {
+  local timeout=$1; shift
+  local deadline=$(( SECONDS + timeout )) v
+  while :; do
+    v=$(kubectl "$@" 2>/dev/null)
+    [ -n "$v" ] && [ "$v" -gt 0 ] 2>/dev/null && { echo "$v"; return 0; }
+    [ "$SECONDS" -ge "$deadline" ] && { echo "${v:-0}"; return 1; }
+    sleep 3
+  done
 }
 passed=0; checks=4
 hdr "Q3 | Fix Vulnerable Dockerfile and Manifest (7 pts)"
 DF=/home/candidate/subtle-bee/build/Dockerfile
 DY=/home/candidate/subtle-bee/deployment.yaml
-chk "Dockerfile no longer runs as root (USER root removed)" "$(grep -qE '^USER[[:space:]]+root[[:space:]]*$' "$DF" 2>/dev/null && echo false || echo true)" && ((passed++))
+# The file must EXIST first - a deleted Dockerfile used to satisfy this check.
+chk "Dockerfile no longer runs as root (USER root removed)" "$([ -f "$DF" ] && ! grep -qE '^USER[[:space:]]+root[[:space:]]*$' "$DF" 2>/dev/null && echo true || echo false)" && ((passed++))
 chk "Dockerfile uses unprivileged user (nobody or 65535)" "$(grep -qE '^USER[[:space:]]+(nobody|65535)' "$DF" 2>/dev/null && echo true || echo false)" && ((passed++))
-chk "Deployment manifest: privileged is no longer true" "$(grep -qE 'privileged:[[:space:]]*true' "$DY" 2>/dev/null && echo false || echo true)" && ((passed++))
+chk "Deployment manifest: privileged is no longer true" "$([ -f "$DY" ] && ! grep -qE 'privileged:[[:space:]]*true' "$DY" 2>/dev/null && echo true || echo false)" && ((passed++))
 chk "Deployment manifest: privileged: false is set" "$(grep -qE 'privileged:[[:space:]]*false' "$DY" 2>/dev/null && echo true || echo false)" && ((passed++))
 score_line $passed $checks

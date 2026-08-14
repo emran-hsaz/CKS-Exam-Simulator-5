@@ -13,20 +13,50 @@ score_line() {
   if [ "$score" -eq "$MARKS" ]; then echo -e "\n  ${GREEN}${BOLD}Score: $score/$MARKS ($p%) — Perfect!${NC}\n"
   elif [ "$score" -gt 0 ]; then  echo -e "\n  ${YELLOW}${BOLD}Score: $score/$MARKS ($p%) — Keep going!${NC}\n"
   else                           echo -e "\n  ${RED}${BOLD}Score: $score/$MARKS ($p%) — Try again!${NC}\n"; fi
+  # exit code reflects the result so this can be driven from CI / a test harness:
+  #   0 = full marks, 1 = partial credit, 2 = no credit
+  if   [ "$score" -eq "$MARKS" ]; then return 0
+  elif [ "$score" -gt 0 ];        then return 1
+  else                                 return 2; fi
+}
+
+# Poll a jsonpath until it is non-empty and > 0, so a Deployment that is still
+# rolling out is not scored as a wrong answer. Usage: wait_num <secs> <args...>
+wait_num() {
+  local timeout=$1; shift
+  local deadline=$(( SECONDS + timeout )) v
+  while :; do
+    v=$(kubectl "$@" 2>/dev/null)
+    [ -n "$v" ] && [ "$v" -gt 0 ] 2>/dev/null && { echo "$v"; return 0; }
+    [ "$SECONDS" -ge "$deadline" ] && { echo "${v:-0}"; return 1; }
+    sleep 3
+  done
 }
 passed=0; checks=4
 hdr "Q13 | Harden the Docker Daemon (7 pts)"
 g=$(id developer 2>/dev/null)
-chk "developer is NOT in the docker group" "$(echo "$g" | grep -qw docker && echo false || echo true)" && ((passed++))
+# The user must exist - deleting `developer` outright is not a valid answer.
+chk "developer is NOT in the docker group" "$([ -n "$g" ] && ! echo "$g" | grep -qw docker && echo true || echo false)" && ((passed++))
 chk "developer still in other group 'staff' (not over-removed)" "$([ -n "$g" ] && echo "$g" | grep -qw staff && echo true || echo false)" && ((passed++))
 DJ=/etc/docker/daemon.json
 grp=$(python3 -c "import json;print(json.load(open('$DJ')).get('group',''))" 2>/dev/null)
 sockgrp=$(stat -c '%G' /var/run/docker.sock 2>/dev/null)
 chk "Docker socket belongs to group root (daemon.json group=root or socket group root)" "$([ "$grp" = "root" ] || [ "$sockgrp" = "root" ] && echo true || echo false)" && ((passed++))
+# A missing/unparseable daemon.json must NOT silently count as "no TCP".
 tcp=$(python3 -c "
-import json
-h=json.load(open('$DJ')).get('hosts',[])
+import json,sys
+try:
+    h=json.load(open('$DJ')).get('hosts',[]) or []
+except FileNotFoundError:
+    print('nofile'); sys.exit()
+except Exception:
+    print('invalid'); sys.exit()
 print('true' if not any('tcp://' in x for x in h) else 'false')" 2>/dev/null)
+case "$tcp" in
+  nofile)  tcp=true ;;   # no config at all => daemon cannot be told to listen on TCP
+  invalid) tcp=false ;;  # unparseable config is a broken answer, not a passing one
+  "")      tcp=false ;;
+esac
 unit_tcp=$(grep -rs 'tcp://' /etc/systemd/system/docker.service.d/ /lib/systemd/system/docker.service 2>/dev/null | wc -l)
 chk "Docker daemon does not listen on any TCP port" "$([ "${tcp:-true}" = "true" ] && [ "$unit_tcp" = "0" ] && echo true || echo false)" && ((passed++))
 score_line $passed $checks

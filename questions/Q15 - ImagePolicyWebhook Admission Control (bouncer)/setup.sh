@@ -131,7 +131,10 @@ spec:
       image: vulnerable-image:latest
 YAML
 
-[ -f "$APISERVER" ] && cp "$APISERVER" "${APISERVER}.bak.q15"
+BK="/var/backups/cks-sim5"; mkdir -p "$BK"
+# CRITICAL: not inside the static-pod dir; and never clobber a pristine backup
+[ -f "$APISERVER" ] && [ ! -f "$BK/kube-apiserver.yaml.q15" ] && \
+  cp "$APISERVER" "$BK/kube-apiserver.yaml.q15"
 
 echo ""
 echo "Done. Complete /etc/kubernetes/bouncer/{admission_config.yaml,kubeconfig.yaml} and enable the plugin."

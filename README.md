@@ -11,7 +11,8 @@
 ```bash
 git clone https://github.com/emran-hsaz/CKS-Exam-Simulator-5.git
 cd CKS-Exam-Simulator-5
-chmod +x cks check-all setup-all
+chmod +x cks check-all setup-all audit audit-lib.sh setup check reset q
+chmod +x questions/*/*.sh
 ```
 
 Set aliases:
@@ -35,6 +36,35 @@ echo 'set expandtab tabstop=2 shiftwidth=2' > ~/.vimrc
 ./setup-all          # set up ALL questions at once
 ./check-all          # grade ALL questions at once
 ```
+
+### Short command form
+
+`setup`, `q`, `check` and `reset` also exist as standalone commands, so the
+per-question workflow can be driven as `setup 2` rather than `./cks setup 2`:
+
+```bash
+export PATH="$PWD:$PATH"
+
+setup 2      # equivalent to ./cks setup 2
+q 2
+check 2      # exit code: 0 = full marks, 1 = partial, 2 = no credit
+reset 2
+```
+
+### Self-audit harness
+
+`./audit` runs one question through the full isolation cycle — clean, setup,
+baseline check (to prove setup does not pre-solve the task), reference
+solution, grading, a deliberate wrong answer, reset, and a post-reset clean
+check:
+
+```bash
+./audit 2        # audit a single question
+./audit all      # audit all 16 in sequence
+```
+
+Reference solutions live in `audit-lib.sh`. Q10 needs a real two-node cluster
+and has no automated solution.
 
 ---
 
@@ -81,7 +111,7 @@ Same 16 core topics — but Simulator 5 uses the real exam wording, resource nam
 | 11 | Deploy `multi-alpine` in `default`; **remove** the vulnerable container; SBOM to `/root/alpine.spdx` | Deploy **alpine** in ns **alpine**; deployment stays **untouched** — identify the image + SBOM to `/home/candidate/alpine.spdx` |
 | 12 | Same scenario                                                 | Same (restricted-ns / pss-app) — weight raised to 7                                |
 | 13 | User `testuser`; socket ownership only                        | User **developer**; socket group **root** *and* daemon must **not listen on any TCP port** (daemon.json ships `tcp://0.0.0.0:2375`) |
-| 14 | Same scenario                                                 | Same names (target-mtls / allow-client / app-ns / client-ns); setup now auto-installs minimal Istio CRDs |
+| 14 | Same scenario                                                 | Namespace `app-ns`: enable sidecar injection, re-roll `target-app`, and a namespace-wide `PeerAuthentication` named **default** (STRICT); setup auto-installs minimal Istio CRDs |
 | 15 | Config `/etc/kubernetes/admission-config.yaml`; no backend/test step | Config dir **`/etc/kubernetes/bouncer`**; point kubeconfig backend to **`https://smooth-yak.local/review`**; test with `/home/candidate/vulnerable.yaml` |
 | 16 | Flags only                                                    | Flags **plus** removing the ClusterRoleBinding **system:anonymous**; hints at `/etc/kubernetes/admin.conf` |
 |    | Marks 3–5 per Q (total 61)                                    | Real exam weights **6–7** per Q (total **109**)                                    |
@@ -106,7 +136,10 @@ Same 16 core topics — but Simulator 5 uses the real exam wording, resource nam
 - **Q4** requires the Falco DaemonSet in namespace `falco` (rules dir `/etc/falco/rules.d/`). Scale ONLY the offending deployment.
 - **Q10** requires SSH access to the worker node and the v1.30 apt repo.
 - **Q11** requires the `bom` CLI (and optionally `trivy`) installed on the node.
-- **Q14** works even without a full Istio install — setup applies minimal `security.istio.io` CRDs.
+- **Q14** works even without a full Istio install — setup applies minimal `security.istio.io` CRDs. No `istio-proxy` sidecar is literally injected; grading looks at the namespace label, the re-roll and the PeerAuthentication.
+- **Q8** setup creates a `cilium` IngressClass if one is not already present, so the Ingress can be graded without a full Cilium install. `curl -L http://web.k8s.local` only works with real Cilium.
+- **Q4** setup does **not** install Falco. If the playground has no Falco DaemonSet in namespace `falco`, identify the offender with `kubectl -n ollama get deploy -o yaml` or `crictl`; Falco itself is not graded.
+- Backups taken by `setup` live in `/var/backups/cks-sim5/` — **never** inside `/etc/kubernetes/manifests/`, because the kubelet treats every non-hidden file in that directory as a static-pod manifest.
 - **Q16** breaks unauthenticated kubectl — use `kubectl --kubeconfig /etc/kubernetes/admin.conf`.
 - Always use `kubectl apply` — never `kubectl replace --force` for Deployments.
 

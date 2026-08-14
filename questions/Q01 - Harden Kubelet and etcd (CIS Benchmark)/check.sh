@@ -13,6 +13,24 @@ score_line() {
   if [ "$score" -eq "$MARKS" ]; then echo -e "\n  ${GREEN}${BOLD}Score: $score/$MARKS ($p%) — Perfect!${NC}\n"
   elif [ "$score" -gt 0 ]; then  echo -e "\n  ${YELLOW}${BOLD}Score: $score/$MARKS ($p%) — Keep going!${NC}\n"
   else                           echo -e "\n  ${RED}${BOLD}Score: $score/$MARKS ($p%) — Try again!${NC}\n"; fi
+  # exit code reflects the result so this can be driven from CI / a test harness:
+  #   0 = full marks, 1 = partial credit, 2 = no credit
+  if   [ "$score" -eq "$MARKS" ]; then return 0
+  elif [ "$score" -gt 0 ];        then return 1
+  else                                 return 2; fi
+}
+
+# Poll a jsonpath until it is non-empty and > 0, so a Deployment that is still
+# rolling out is not scored as a wrong answer. Usage: wait_num <secs> <args...>
+wait_num() {
+  local timeout=$1; shift
+  local deadline=$(( SECONDS + timeout )) v
+  while :; do
+    v=$(kubectl "$@" 2>/dev/null)
+    [ -n "$v" ] && [ "$v" -gt 0 ] 2>/dev/null && { echo "$v"; return 0; }
+    [ "$SECONDS" -ge "$deadline" ] && { echo "${v:-0}"; return 1; }
+    sleep 3
+  done
 }
 passed=0; checks=4
 hdr "Q1 | Harden the Kubelet and etcd (6 pts)"
@@ -23,7 +41,8 @@ chk "Kubelet authentication.anonymous.enabled = false" "$([ "$anon" = "False" ] 
 mode=$(python3 -c "import yaml; c=yaml.safe_load(open('$KUBELET_CONFIG')); print(c.get('authorization',{}).get('mode','not-set'))" 2>/dev/null)
 chk "Kubelet authorization.mode = Webhook (not AlwaysAllow)" "$([ "$mode" = "Webhook" ] && echo true || echo false)" && ((passed++))
 chk "Kubelet service is active" "$(systemctl is-active kubelet 2>/dev/null | grep -q active && echo true || echo false)" && ((passed++))
-f=$(grep -c 'client-cert-auth=false' "$ETCD" 2>/dev/null || echo 0)
-t=$(grep -c 'client-cert-auth=true' "$ETCD" 2>/dev/null || echo 0)
+# NOTE: `grep -c ... || echo 0` emits "0\n0" on no-match and breaks the compare.
+f=$(grep -c 'client-cert-auth=false' "$ETCD" 2>/dev/null); f=${f:-0}
+t=$(grep -c 'client-cert-auth=true' "$ETCD" 2>/dev/null); t=${t:-0}
 chk "etcd --client-cert-auth=true (and not false)" "$([ "$f" = "0" ] && [ "$t" -ge 1 ] && echo true || echo false)" && ((passed++))
 score_line $passed $checks

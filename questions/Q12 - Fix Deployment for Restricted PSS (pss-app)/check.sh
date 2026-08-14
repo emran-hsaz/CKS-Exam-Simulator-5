@@ -13,6 +13,24 @@ score_line() {
   if [ "$score" -eq "$MARKS" ]; then echo -e "\n  ${GREEN}${BOLD}Score: $score/$MARKS ($p%) — Perfect!${NC}\n"
   elif [ "$score" -gt 0 ]; then  echo -e "\n  ${YELLOW}${BOLD}Score: $score/$MARKS ($p%) — Keep going!${NC}\n"
   else                           echo -e "\n  ${RED}${BOLD}Score: $score/$MARKS ($p%) — Try again!${NC}\n"; fi
+  # exit code reflects the result so this can be driven from CI / a test harness:
+  #   0 = full marks, 1 = partial credit, 2 = no credit
+  if   [ "$score" -eq "$MARKS" ]; then return 0
+  elif [ "$score" -gt 0 ];        then return 1
+  else                                 return 2; fi
+}
+
+# Poll a jsonpath until it is non-empty and > 0, so a Deployment that is still
+# rolling out is not scored as a wrong answer. Usage: wait_num <secs> <args...>
+wait_num() {
+  local timeout=$1; shift
+  local deadline=$(( SECONDS + timeout )) v
+  while :; do
+    v=$(kubectl "$@" 2>/dev/null)
+    [ -n "$v" ] && [ "$v" -gt 0 ] 2>/dev/null && { echo "$v"; return 0; }
+    [ "$SECONDS" -ge "$deadline" ] && { echo "${v:-0}"; return 1; }
+    sleep 3
+  done
 }
 passed=0; checks=4
 hdr "Q12 | Fix Deployment for Restricted PSS (7 pts)"
@@ -23,6 +41,6 @@ chk "allowPrivilegeEscalation: false" "$([ "$(j $sc.allowPrivilegeEscalation)" =
 sp=$(j $sc.seccompProfile.type); psp=$(j .spec.template.spec.securityContext.seccompProfile.type)
 drop=$(kubectl get deploy pss-app -n restricted-ns -o jsonpath="{.spec.template.spec.containers[0].securityContext.capabilities.drop[*]}" 2>/dev/null)
 chk "seccompProfile RuntimeDefault + capabilities drop ALL" "$({ [ "$sp" = "RuntimeDefault" ] || [ "$psp" = "RuntimeDefault" ]; } && echo "$drop" | grep -qw ALL && echo true || echo false)" && ((passed++))
-avail=$(j .status.availableReplicas)
+avail=$(wait_num 60 get deploy pss-app -n restricted-ns -o jsonpath='{.status.availableReplicas}')
 chk "pss-app Pods run in the restricted namespace" "$([ -n "$avail" ] && [ "$avail" -gt 0 ] 2>/dev/null && echo true || echo false)" && ((passed++))
 score_line $passed $checks

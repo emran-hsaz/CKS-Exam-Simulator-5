@@ -1,8 +1,10 @@
 #!/bin/bash
 K="kubectl --kubeconfig /etc/kubernetes/admin.conf"
+BK="/var/backups/cks-sim5"
 
-[ -f /etc/kubernetes/manifests/kube-apiserver.yaml.bak.q16 ] && \
-  mv /etc/kubernetes/manifests/kube-apiserver.yaml.bak.q16 /etc/kubernetes/manifests/kube-apiserver.yaml
+[ -f "$BK/kube-apiserver.yaml.q16" ] && \
+  mv "$BK/kube-apiserver.yaml.q16" /etc/kubernetes/manifests/kube-apiserver.yaml
+rm -f /etc/kubernetes/manifests/kube-apiserver.yaml.bak.q16   # legacy location
 
 echo -n "Waiting for API server to restart"
 for i in $(seq 1 24); do
