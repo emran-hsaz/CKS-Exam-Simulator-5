@@ -38,7 +38,9 @@ F=/home/candidate/alpine.spdx
 chk "SPDX document exists at /home/candidate/alpine.spdx" "$([ -s "$F" ] && echo true || echo false)" && ((passed++))
 # tag-value SBOMs use "SPDXVersion:", JSON SBOMs use "spdxVersion" - accept both
 chk "Document is valid SPDX (SPDXVersion header)" "$(grep -qi 'spdxversion' "$F" 2>/dev/null && echo true || echo false)" && ((passed++))
-chk "SBOM was generated for alpine:3.19.1 (ships libcrypto3 3.1.4-r5)" "$(grep -qi '3.19.1' "$F" 2>/dev/null && echo true || echo false)" && ((passed++))
+QDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+right_image=$(python3 "$QDIR/verify-sbom.py" "$F" 2>/dev/null)
+chk "SBOM is for the image shipping libcrypto3 3.1.4-r5 (alpine:3.19.1)" "$([ "$right_image" = "true" ] && echo true || echo false)" && ((passed++))
 n=$(kubectl get deploy alpine -n alpine -o jsonpath='{.spec.template.spec.containers[*].name}' 2>/dev/null | wc -w)
 chk "alpine Deployment untouched (3 containers)" "$([ "$n" = "3" ] && echo true || echo false)" && ((passed++))
 score_line $passed $checks
