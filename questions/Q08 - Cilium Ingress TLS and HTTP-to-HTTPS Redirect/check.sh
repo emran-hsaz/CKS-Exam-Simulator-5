@@ -43,6 +43,14 @@ thost=$(kubectl get ingress web -n prod -o jsonpath='{.spec.tls[0].hosts[0]}' 2>
 chk "TLS termination with Secret web-cert for web.k8s.local" "$([ "$tsec" = "web-cert" ] && [ "$thost" = "web.k8s.local" ] && echo true || echo false)" && ((passed++))
 cls=$(kubectl get ingress web -n prod -o jsonpath='{.spec.ingressClassName}' 2>/dev/null)
 chk "ingressClassName: cilium" "$([ "$cls" = "cilium" ] && echo true || echo false)" && ((passed++))
-ann=$(kubectl get ingress web -n prod -o jsonpath='{.metadata.annotations}' 2>/dev/null)
-chk "HTTP→HTTPS redirect enabled (ingress.cilium.io/force-https)" "$(echo "$ann" | grep -q 'force-https.*enabled' && echo true || echo false)" && ((passed++))
+# Grepping the whole annotations map matched the copy of the annotation stored
+# inside kubectl.kubernetes.io/last-applied-configuration, so removing the real
+# annotation still scored the point. Read the specific key instead.
+red=$(kubectl get ingress web -n prod -o json 2>/dev/null | python3 -c "
+import sys,json
+try: d=json.load(sys.stdin)
+except Exception: print(''); raise SystemExit
+a=(d.get('metadata',{}) or {}).get('annotations',{}) or {}
+print((a.get('ingress.cilium.io/force-https') or '').strip().lower())" 2>/dev/null)
+chk "HTTP→HTTPS redirect enabled (ingress.cilium.io/force-https)" "$([ "$red" = "enabled" ] && echo true || echo false)" && ((passed++))
 score_line $passed $checks
