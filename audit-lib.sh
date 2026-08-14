@@ -20,6 +20,8 @@ wait_api() {
 }
 # Force the kubelet to recreate a static pod (it only watches the manifest file).
 bounce_api() { touch "$APISERVER"; sleep 10; wait_api 180; }
+# Wait for a usable API server; used by the driver between questions.
+settle() { sleep 5; wait_api 240 || echo "  !! API server did not return in 240s"; }
 
 # Add a flag to the kube-apiserver command list (replacing any existing copy).
 apiserver_flag() { # $1=flagname $2=value
@@ -44,16 +46,16 @@ PY
 }
 
 # Ensure a hostPath volume + mount exists on the kube-apiserver container.
-apiserver_mount() { # $1=name $2=hostpath $3=type(File|DirectoryOrCreate)
-  python3 - "$1" "$2" "$3" <<'PY'
+apiserver_mount() { # $1=name $2=hostpath $3=type $4=ro|rw (default ro)
+  python3 - "$1" "$2" "$3" "${4:-ro}" <<'PY'
 import sys,yaml
-name,path,typ=sys.argv[1],sys.argv[2],sys.argv[3]
+name,path,typ,mode=sys.argv[1],sys.argv[2],sys.argv[3],sys.argv[4]
 p="/etc/kubernetes/manifests/kube-apiserver.yaml"
 d=yaml.safe_load(open(p))
 spec=d["spec"]; c=spec["containers"][0]
 c.setdefault("volumeMounts",[])
 if not any(v.get("name")==name for v in c["volumeMounts"]):
-    c["volumeMounts"].append({"name":name,"mountPath":path,"readOnly":True})
+    c["volumeMounts"].append({"name":name,"mountPath":path,"readOnly":mode=="ro"})
 spec.setdefault("volumes",[])
 if not any(v.get("name")==name for v in spec["volumes"]):
     spec["volumes"].append({"name":name,"hostPath":{"path":path,"type":typ}})
@@ -152,7 +154,7 @@ POL
   apiserver_flag audit-log-maxbackup 2
   apiserver_flag audit-log-maxage    10
   apiserver_mount audit-policy /etc/kubernetes/logpolicy DirectoryOrCreate
-  apiserver_mount audit-logs   /var/log/kubernetes      DirectoryOrCreate
+  apiserver_mount audit-logs   /var/log/kubernetes      DirectoryOrCreate rw
   bounce_api
 }
 break_6() { # right flags, but the catch-all rule is missing from the policy
@@ -235,7 +237,7 @@ break_8() { $K -n prod annotate ingress web ingress.cilium.io/force-https- --ove
 solve_9() {
   $K -n monitoring patch serviceaccount stats-monitor-sa \
      -p '{"automountServiceAccountToken":false}'
-  $K -n monitoring patch deployment stats-monitor --type=merge -p '{"spec":{"template":{"spec":{
+  $K -n monitoring patch deployment stats-monitor --type=strategic -p '{"spec":{"template":{"spec":{
     "volumes":[{"name":"token","projected":{"sources":[{"serviceAccountToken":{"path":"token","expirationSeconds":3607}}]}}],
     "containers":[{"name":"stats-monitor","volumeMounts":[
       {"name":"token","mountPath":"/var/run/secrets/kubernetes.io/serviceaccount","readOnly":true}]}]}}}}'

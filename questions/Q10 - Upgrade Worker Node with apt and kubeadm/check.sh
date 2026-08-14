@@ -51,6 +51,25 @@ if [ -z "$WORKER" ]; then
   exit 0
 fi
 
+# --- Refuse to grade unless setup could actually stage the scenario. ---
+# Without this, a healthy cluster whose nodes already match scores full marks
+# for doing no work at all.
+STATE=/var/lib/cks-sim5/q10.state
+if ! grep -q '^staged=true' "$STATE" 2>/dev/null; then
+  echo ""
+  warn "The node-upgrade scenario was not staged on this cluster."
+  if [ -f "$STATE" ]; then
+    warn "Worker was already at $(grep '^version_at_setup=' "$STATE" | cut -d= -f2) when setup ran (needs v1.30.0)."
+  else
+    warn "Run './cks setup 10' first."
+  fi
+  warn "A worker cannot be downgraded on a Killercoda playground — use a"
+  warn "killer.sh-style 2-node environment staged one patch version behind."
+  echo ""
+  echo -e "  ${YELLOW}${BOLD}Score: 0/$MARKS — environment not supported (not a bug in your answer).${NC}\n"
+  exit 0
+fi
+
 # --- Version-agnostic: the worker must match the control-plane version ---
 CP_VER=$(kubectl get nodes --no-headers 2>/dev/null | grep -E 'control-plane|master' | awk '{print $5}' | head -1)
 W_VER=$(kubectl get node "$WORKER" --no-headers 2>/dev/null | awk '{print $5}')

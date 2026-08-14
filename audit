@@ -36,6 +36,12 @@ audit_one() {
 
   step "reset (pre-clean)"
   "$DIR/reset" "$n" >/dev/null 2>&1
+  settle
+
+  # Pristine reference: some questions legitimately award "guard" points on an
+  # untouched cluster (e.g. "cluster is functional", "other Deployments intact").
+  local p0 ps0; p0=$(run_check "$n"); ps0=$(score_of "$p0")
+  log "  pristine score (before setup): $ps0"
 
   step "setup $n"
   local so; so=$("$DIR/setup" "$n" 2>&1); log "$so"
@@ -46,13 +52,17 @@ audit_one() {
   step "baseline check (setup must NOT pre-solve the task)"
   local b bs; b=$(run_check "$n"); bs=$(score_of "$b"); log "$b"
   local bn; bn=$(num "$bs"); local bd; bd=$(den "$bs")
+  local p0n; p0n=$(num "$ps0")
   if [ "${bn:-0}" -eq "${bd:-1}" ] && [ "${bd:-0}" -gt 0 ]; then
-    issues+=("BASELINE ALREADY FULL MARKS ($bs) — setup solves the question")
+    issues+=("BASELINE ALREADY FULL MARKS ($bs) — setup does not create a solvable task")
     verdict="FAIL"
-  elif [ "${bn:-0}" -gt 0 ]; then
-    issues+=("baseline is non-zero ($bs) — setup pre-satisfies some criteria")
-    [ "$verdict" = "PASS" ] && verdict="PASS WITH ISSUES"
+  elif [ "${bn:-0}" -gt "${p0n:-0}" ]; then
+    issues+=("setup RAISED the score ($ps0 -> $bs) — it pre-satisfies criteria")
+    verdict="FAIL"
   fi
+  # A baseline equal to the pristine score is correct: those are guard criteria
+  # ("cluster still functional", "other Deployments intact") that a candidate
+  # must not break, so they legitimately pass before any work is done.
 
   step "apply reference solution"
   if declare -f "solve_$n" >/dev/null; then "solve_$n" 2>&1 | tail -5; fi
@@ -82,12 +92,13 @@ audit_one() {
 
   step "reset $n"
   "$DIR/reset" "$n" >/dev/null 2>&1
+  settle
 
   step "verify clean"
   local r rs; r=$(run_check "$n"); rs=$(score_of "$r")
   local rn; rn=$(num "$rs")
-  if [ "${rn:-0}" -gt 0 ]; then
-    issues+=("after reset the checker still awards $rs — state leaked")
+  if [ "${rn:-0}" -ne "${p0n:-0}" ]; then
+    issues+=("reset did not restore the pristine state (pristine=$ps0, after reset=$rs)")
     [ "$verdict" = "PASS" ] && verdict="PASS WITH ISSUES"
   fi
   # backups must never be left inside the static-pod directory
@@ -101,7 +112,7 @@ audit_one() {
   [ "$verdict" = "PASS WITH ISSUES" ] && col=$YELLOW
   echo -e "\n${col}${BOLD}Q$n: $verdict${NC}   baseline=$bs solved=$cs after-reset=$rs"
   for i in "${issues[@]}"; do echo -e "   ${YELLOW}- $i${NC}"; done
-  RESULTS+=("$n|$verdict|$bs|$cs|$rs")
+  RESULTS+=("$n|$verdict|$ps0|$bs|$cs|$rs")
 }
 
 case "${1:-}" in
@@ -116,8 +127,8 @@ else
 fi
 
 echo -e "\n${BOLD}${CYAN}==================== SUMMARY ====================${NC}"
-printf "%-4s %-18s %-10s %-10s %-10s\n" "Q" "VERDICT" "BASELINE" "SOLVED" "POST-RESET"
+printf "%-4s %-18s %-10s %-10s %-10s %-10s\n" "Q" "VERDICT" "PRISTINE" "BASELINE" "SOLVED" "POST-RESET"
 for r in "${RESULTS[@]}"; do
-  IFS='|' read -r n v b c rr <<< "$r"
-  printf "%-4s %-18s %-10s %-10s %-10s\n" "$n" "$v" "$b" "$c" "$rr"
+  IFS='|' read -r n v p b c rr <<< "$r"
+  printf "%-4s %-18s %-10s %-10s %-10s %-10s\n" "$n" "$v" "$p" "$b" "$c" "$rr"
 done
